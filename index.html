@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>EMI Calculator</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -16,6 +16,7 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
+      --input-bg: #f8fafc;
       --success: #059669;
       --success-bg: #ecfdf5;
       --warn: #d97706;
@@ -39,62 +40,124 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-size: 14px;
+      line-height: 1.35;
       min-height: 100vh;
-      padding-bottom: 84px;
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Top App Bar */
-    .app-header {
+    /* Sticky Top Header + Eligibility Pill */
+    .sticky-top-bar {
       position: sticky;
       top: 0;
       z-index: 60;
       background: var(--primary);
       color: #ffffff;
-      padding: 13px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      padding: 8px 12px 10px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
     }
 
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
     .app-title {
-      font-size: 18px;
-      font-weight: 700;
+      font-size: 16px;
+      font-weight: 800;
       letter-spacing: 0.2px;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .status-pill {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.2);
       color: #ffffff;
     }
-
     .status-pill.ready { background: var(--success-bg); color: var(--success); }
     .status-pill.updating { background: var(--warn-bg); color: var(--warn); }
     .status-pill.error { background: var(--danger-bg); color: var(--danger); }
 
-    /* Main Container */
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .new-mini-btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
     }
 
-    .view-section { display: none; flex-direction: column; gap: 12px; }
+    /* Sticky Eligibility Pill */
+    .elig-pill {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #ffffff;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s;
+    }
+    .elig-pill:active {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .elig-pill-summary {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .elig-pill-edit {
+      font-size: 11px;
+      font-weight: 800;
+      background: #ffffff;
+      color: var(--primary-dark);
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .view-section { display: none; flex-direction: column; gap: 10px; }
     .view-section.active { display: flex; }
 
     .card {
       background: var(--card);
       border-radius: var(--radius);
-      padding: 12px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+      padding: 11px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
     }
 
@@ -103,127 +166,78 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .section-label {
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
-    /* Split Mode Tabs inside Search/Manual Card */
+    /* Segmented Mode Tabs */
     .mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #f1f5f9;
-      padding: 4px;
-      border-radius: 11px;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
 
     .mode-tab {
-      height: 38px;
+      height: 35px;
       border: none;
       border-radius: 8px;
       background: transparent;
       color: var(--muted);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
     }
 
     .mode-tab.active {
-      background: var(--primary);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.24);
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
     }
 
     .mode-pane { display: none; }
     .mode-pane.active { display: block; }
 
-    /* Standard Form Grids */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 
-    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .field.full { grid-column: 1 / -1; }
-
-    .field label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      height: 42px;
-      padding: 0 10px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-      background: #f8fafc;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      outline: none;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .field select {
-      appearance: none;
-      -webkit-appearance: none;
-      padding-right: 30px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 9px center;
-      background-size: 16px;
-      cursor: pointer;
-    }
-
-    .field input:focus,
-    .field select:focus {
-      border-color: var(--primary);
-      background-color: #ffffff;
-    }
-
-    /* ==================== COMPACT INSIDE-BOX LABELS (IDEA 1 + IDEA 2) ==================== */
+    /* Compact Inside-Box Labels */
     .compact-row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 6px;
+      gap: 7px;
+      margin-bottom: 7px;
     }
 
     .compact-row-3 {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
-      margin-bottom: 6px;
+      margin-bottom: 7px;
     }
 
     .compact-row-4 {
       display: grid;
       grid-template-columns: 1.05fr 1.05fr 0.95fr 0.95fr;
       gap: 6px;
-      margin-bottom: 6px;
+      margin-bottom: 7px;
     }
 
     .in-field {
       position: relative;
-      background: #f8fafc;
+      background: var(--input-bg);
       border: 1.5px solid var(--border);
-      border-radius: 9px;
-      padding: 4px 7px 3px;
-      height: 44px;
+      border-radius: 10px;
+      padding: 5px 8px 4px;
+      height: 48px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -237,30 +251,20 @@
       background: #ffffff;
     }
 
-    .in-field.span-2 {
-      grid-column: span 2;
-    }
-
-    .in-field.span-full {
-      grid-column: 1 / -1;
-    }
-
     .in-field-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 3px;
-      line-height: 1;
+      line-height: 1.1;
       margin-bottom: 2px;
       min-width: 0;
     }
 
     .in-field label {
-      font-size: 9.5px;
-      font-weight: 800;
+      font-size: 10.5px;
+      font-weight: 700;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.25px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -269,43 +273,40 @@
 
     .var-badge {
       display: none;
-      font-size: 8.5px;
-      font-weight: 800;
+      font-size: 9px;
+      font-weight: 700;
       color: #ffffff;
       background: var(--danger);
-      padding: 1.5px 4px;
+      padding: 1px 4px;
       border-radius: 4px;
       white-space: nowrap;
       line-height: 1.1;
       flex-shrink: 0;
     }
-
-    .var-badge.show {
-      display: inline-block;
-    }
+    .var-badge.show { display: inline-block; }
 
     .in-field input,
     .in-field select {
       width: 100%;
-      height: 22px;
+      height: 23px;
       padding: 0;
       border: none;
       background: transparent;
-      font-size: 14px;
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
       outline: none;
       min-width: 0;
     }
 
+    .compact-row-4 .in-field { padding: 5px 6px 4px; }
     .compact-row-4 .in-field input,
-    .compact-row-4 .in-field select {
-      font-size: 13px;
-    }
+    .compact-row-4 .in-field select { font-size: 14px; }
 
     .in-field input::placeholder {
       color: #94a3b8;
-      font-weight: 600;
+      font-weight: 500;
     }
 
     .in-field select {
@@ -323,17 +324,20 @@
     .search-wrap { position: relative; }
     .search-input {
       width: 100%;
-      height: 44px;
-      padding: 0 40px 0 14px;
+      height: 45px;
+      padding: 0 42px 0 13px;
       font-size: 15px;
       font-weight: 500;
       color: var(--text);
-      background: #f8fafc;
+      background: var(--input-bg);
       border: 1.5px solid var(--border);
-      border-radius: 12px;
+      border-radius: 11px;
       outline: none;
     }
-    .search-input:focus { border-color: var(--primary); background: #ffffff; }
+    .search-input:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
     .search-input:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .clear-btn {
@@ -360,7 +364,7 @@
       max-height: 260px;
       overflow-y: auto;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 11px;
       background: #ffffff;
       display: none;
     }
@@ -378,7 +382,7 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--text);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       word-break: break-word;
     }
     .result-meta {
@@ -387,13 +391,83 @@
       display: flex;
       justify-content: space-between;
       gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Horizontal Model Chips Bar (Layout 2) */
+    .chips-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+
+    .model-chips-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 2px;
+    }
+    .model-chips-scroll::-webkit-scrollbar { display: none; }
+
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .model-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    .chip-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.12);
+      font-size: 12px;
+      line-height: 1;
+    }
+    .model-chip.active .chip-close {
+      background: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    .chips-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
     }
 
     /* Manual Calculator Result Panel */
     .mc-result {
       margin-top: 10px;
       padding-top: 10px;
-      border-top: 1.5px dashed #cbd5e1;
+      border-top: 1px dashed #cbd5e1;
       display: none;
     }
     .mc-result.show { display: block; }
@@ -408,24 +482,24 @@
     .mc-summary {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      background: #f8fafc;
+      gap: 4px;
+      background: var(--input-bg);
       border: 1.5px solid #bfdbfe;
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 9px 4px;
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
+      font-variant-numeric: tabular-nums;
     }
     .mc-sum-label {
-      font-size: 10px;
-      font-weight: 800;
+      font-size: 10.5px;
+      font-weight: 700;
       color: var(--muted);
-      text-transform: uppercase;
       margin-bottom: 2px;
     }
     .mc-sum-val {
       font-size: 15px;
-      font-weight: 900;
+      font-weight: 800;
       color: var(--text);
     }
     .mc-sum-val.dp { color: var(--success); }
@@ -435,89 +509,43 @@
     .mc-mini-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12px;
+      font-size: 12.5px;
       margin-bottom: 10px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       overflow: hidden;
+      font-variant-numeric: tabular-nums;
     }
     .mc-mini-table td {
-      padding: 7px 9px;
+      padding: 7px 8px;
       border-bottom: 1px solid var(--border);
     }
     .mc-mini-table tr:last-child td { border-bottom: none; }
-    .mc-mini-table td.k { color: var(--muted); font-weight: 700; background: #f8fafc; }
-    .mc-mini-table td.v { text-align: right; font-weight: 800; color: var(--text); }
+    .mc-mini-table td.k { color: var(--muted); font-weight: 600; background: var(--input-bg); }
+    .mc-mini-table td.v { text-align: right; font-weight: 700; color: var(--text); }
 
-    /* Multi-Model Action Bar */
-    .multi-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--primary-light);
-      border: 1px solid #bfdbfe;
-      border-radius: 12px;
-      padding: 9px 12px;
-    }
-    .multi-bar-info {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--primary-dark);
-    }
-    .multi-bar-btns {
-      display: flex;
-      gap: 6px;
-    }
-
-    /* Product Panel (Multiple Models) */
-    .product-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .product-header {
+    /* Focused Single Model View */
+    .focus-model-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
-      cursor: pointer;
-      user-select: none;
+      margin-bottom: 9px;
     }
-    .product-header-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-    }
-    .toggle-arrow {
-      font-size: 13px;
-      color: var(--primary);
-      font-weight: 900;
-      margin-top: 2px;
-      flex-shrink: 0;
-    }
+
     .model-title {
       font-size: 15px;
       font-weight: 800;
       color: var(--primary-dark);
       word-break: break-word;
     }
+
     .model-sub {
       font-size: 12px;
       font-weight: 600;
       color: var(--muted);
       margin-top: 2px;
-    }
-    .product-body {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .product-card.collapsed .product-body {
-      display: none;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Utility & Buttons */
@@ -526,18 +554,18 @@
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin: 8px 0 8px;
+      gap: 5px;
+      margin: 8px 0;
       align-items: center;
     }
     .tool-select {
       height: 34px;
-      padding: 0 24px 0 9px;
+      padding: 0 24px 0 8px;
       font-size: 12px;
       font-weight: 700;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background-color: #f8fafc;
+      background-color: var(--input-bg);
       color: var(--text);
       appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -549,7 +577,7 @@
       padding: 0 9px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--input-bg);
       color: var(--text);
       font-size: 12px;
       font-weight: 700;
@@ -575,7 +603,7 @@
       background: var(--primary);
       border: none;
       color: #ffffff;
-      height: 42px;
+      height: 44px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 700;
@@ -586,7 +614,7 @@
       background: var(--success);
       border: none;
       color: #ffffff;
-      height: 42px;
+      height: 44px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 700;
@@ -597,26 +625,15 @@
       background: #e2e8f0;
       border: none;
       color: var(--text);
-      height: 42px;
+      height: 44px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 700;
       padding: 0 14px;
       cursor: pointer;
     }
-    .btn-danger {
-      background: var(--danger);
-      border: none;
-      color: #ffffff;
-      height: 36px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 0 10px;
-      cursor: pointer;
-    }
 
-    /* ==================== CALCULATED SCHEMES TABLE ==================== */
+    /* Calculated Schemes Table */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -630,8 +647,9 @@
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 13px;
+      font-size: 13.5px;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .schemes-table th,
@@ -646,16 +664,11 @@
       background: #f1f5f9;
       color: #475569;
       font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
       cursor: pointer;
       user-select: none;
-      border-bottom: 1.5px solid #cbd5e1;
-    }
-
-    .schemes-table thead th:hover {
-      background: #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
     }
 
     /* Sticky first column (T/A) */
@@ -675,12 +688,8 @@
       background: #f1f5f9;
     }
 
-    .schemes-table .detail-col {
-      display: none;
-    }
-    .schemes-table.show-details .detail-col {
-      display: table-cell;
-    }
+    .schemes-table .detail-col { display: none; }
+    .schemes-table.show-details .detail-col { display: table-cell; }
 
     /* Row Highlights */
     .schemes-table tbody tr { background: #ffffff; }
@@ -688,32 +697,31 @@
 
     .schemes-table tbody tr.row-dp,
     .schemes-table tbody tr.row-dp td:first-child { background: #f0fdf4; }
-    .schemes-table tbody tr.row-dp td:first-child { box-shadow: inset 4px 0 0 var(--success); }
+    .schemes-table tbody tr.row-dp td:first-child { box-shadow: inset 3.5px 0 0 var(--success); }
 
     .schemes-table tbody tr.row-emi,
     .schemes-table tbody tr.row-emi td:first-child { background: #eff6ff; }
-    .schemes-table tbody tr.row-emi td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+    .schemes-table tbody tr.row-emi td:first-child { box-shadow: inset 3.5px 0 0 var(--primary); }
 
     .schemes-table tbody tr.row-pop,
     .schemes-table tbody tr.row-pop td:first-child { background: #fffbeb; }
-    .schemes-table tbody tr.row-pop td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
+    .schemes-table tbody tr.row-pop td:first-child { box-shadow: inset 3.5px 0 0 var(--warn); }
 
     .schemes-table tbody tr.row-bal,
     .schemes-table tbody tr.row-bal td:first-child { background: #f5f3ff; }
-    .schemes-table tbody tr.row-bal td:first-child { box-shadow: inset 4px 0 0 var(--purple); }
+    .schemes-table tbody tr.row-bal td:first-child { box-shadow: inset 3.5px 0 0 var(--purple); }
 
     .schemes-table tbody tr.row-breach,
     .schemes-table tbody tr.row-breach td:first-child { background: #fef2f2; }
-    .schemes-table tbody tr.row-breach td:first-child { box-shadow: inset 4px 0 0 var(--danger); }
+    .schemes-table tbody tr.row-breach td:first-child { box-shadow: inset 3.5px 0 0 var(--danger); }
 
-    /* Hidden row stays right in place */
     .schemes-table tbody tr.row-hidden,
     .schemes-table tbody tr.row-hidden td:first-child {
-      background: #f1f5f9;
+      background: #f8fafc;
       color: #94a3b8;
     }
     .schemes-table tbody tr.row-hidden td:first-child {
-      box-shadow: inset 4px 0 0 #94a3b8;
+      box-shadow: inset 3.5px 0 0 #94a3b8;
     }
     .schemes-table tbody tr.row-hidden .cell-dp,
     .schemes-table tbody tr.row-hidden .cell-emi,
@@ -739,13 +747,11 @@
     }
 
     .tag {
-      font-size: 9px;
-      font-weight: 800;
-      padding: 2px 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1.5px 5px;
       border-radius: 4px;
-      letter-spacing: 0.2px;
-      text-transform: uppercase;
-      line-height: 1.1;
+      line-height: 1.15;
     }
     .tag-dp { background: var(--success); color: #fff; }
     .tag-emi { background: var(--primary); color: #fff; }
@@ -758,29 +764,29 @@
     .tag-exp { background: #e2e8f0; color: #475569; }
     .tag-info { background: #dbeafe; color: #1e40af; }
 
-    .cell-dp { color: var(--success); font-weight: 900; font-size: 14px; }
-    .cell-emi { color: var(--primary); font-weight: 900; font-size: 14px; }
-    .cell-m { color: var(--text); font-weight: 800; }
-    .cell-daily { color: var(--orange); font-weight: 800; }
-    .cell-danger { color: var(--danger); font-weight: 800; }
-    .cell-primary { color: var(--primary-dark); font-weight: 800; }
-    .cell-sub { display: block; font-size: 11px; color: var(--danger); font-weight: 800; }
+    .cell-dp { color: var(--success); font-weight: 800; font-size: 14px; }
+    .cell-emi { color: var(--primary); font-weight: 800; font-size: 14px; }
+    .cell-m { color: var(--text); font-weight: 700; }
+    .cell-daily { color: var(--orange); font-weight: 700; }
+    .cell-danger { color: var(--danger); font-weight: 700; }
+    .cell-primary { color: var(--primary-dark); font-weight: 700; }
+    .cell-sub { display: block; font-size: 11px; color: var(--danger); font-weight: 700; }
 
-    /* Compact Table Stepper */
+    /* Stepper */
     .stepper {
       display: inline-flex;
       align-items: center;
       gap: 3px;
     }
     .step-btn {
-      width: 26px;
-      height: 28px;
+      width: 28px;
+      height: 30px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      background: #f8fafc;
+      border-radius: 7px;
+      background: var(--input-bg);
       color: var(--text);
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -788,14 +794,15 @@
     }
     .step-inp {
       width: 72px;
-      height: 28px;
+      height: 30px;
       text-align: center;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--text);
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 7px;
       background: #ffffff;
+      font-variant-numeric: tabular-nums;
     }
 
     .act-group {
@@ -804,54 +811,33 @@
       align-items: center;
     }
 
-    .copy-btn {
+    .copy-btn, .hide-btn, .show-btn {
       border: none;
-      background: var(--primary);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
+      font-size: 11.5px;
+      font-weight: 700;
       padding: 6px 8px;
-      border-radius: 6px;
+      border-radius: 7px;
       cursor: pointer;
     }
-
-    .hide-btn {
-      border: none;
-      background: var(--danger-bg);
-      color: var(--danger);
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .show-btn {
-      border: none;
-      background: var(--success);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
+    .copy-btn { background: var(--primary); color: #ffffff; }
+    .hide-btn { background: var(--danger-bg); color: var(--danger); }
+    .show-btn { background: var(--success); color: #ffffff; }
 
     /* Queue & Dealer Cards */
     .list-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .q-item, .dealer-item {
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
     .q-item.active-q {
       border-color: var(--primary);
@@ -867,42 +853,40 @@
       align-items: center;
       gap: 8px;
     }
-    .q-name { font-size: 14px; font-weight: 800; color: var(--primary-dark); }
-    .q-meta { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .q-name { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
+    .q-meta { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
     .q-models-box {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      background: #f8fafc;
+      background: var(--input-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 7px 9px;
     }
     .q-model-line {
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--text);
       display: flex;
       justify-content: space-between;
       gap: 8px;
+      font-variant-numeric: tabular-nums;
     }
     .q-model-line span:last-child {
       color: var(--muted);
-      font-weight: 600;
       flex-shrink: 0;
     }
     .q-actions { display: flex; gap: 6px; }
-    .q-actions button { flex: 1; height: 34px; font-size: 12px; font-weight: 700; border-radius: 8px; border: none; cursor: pointer; }
+    .q-actions button { flex: 1; height: 36px; font-size: 12.5px; font-weight: 700; border-radius: 8px; border: none; cursor: pointer; }
 
-    /* App Footer */
+    /* Footer */
     .app-footer {
       text-align: center;
-      padding: 12px 10px 6px;
+      padding: 10px 8px 4px;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--muted);
-      border-top: 1px dashed #cbd5e1;
-      margin-top: 6px;
     }
 
     /* Bottom Navigation Bar */
@@ -916,8 +900,9 @@
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      height: 62px;
-      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+      height: calc(58px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
     }
     .nav-btn {
       border: none;
@@ -932,49 +917,66 @@
       gap: 2px;
       cursor: pointer;
     }
-    .nav-btn .nav-icon { font-size: 18px; line-height: 1; }
+    .nav-btn .nav-icon { font-size: 17px; line-height: 1; }
     .nav-btn.active { color: var(--primary); }
 
-    /* Modals */
+    /* Slide-Up Bottom Sheet & Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.55);
       display: none;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      padding: 14px;
+      padding: 0;
     }
     .modal-backdrop.show { display: flex; }
-    .modal-box {
+
+    .sheet-box {
       width: 100%;
-      max-width: 480px;
+      max-width: 580px;
       max-height: 88vh;
       overflow-y: auto;
       background: #ffffff;
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 18px 18px 0 0;
+      padding: 10px 15px calc(16px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.18);
+      animation: slideUp 0.18s ease-out;
     }
-    .modal-title { font-size: 16px; font-weight: 800; color: var(--text); }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      margin: 0 auto 2px;
+    }
+
+    .modal-title { font-size: 15.5px; font-weight: 800; color: var(--text); }
     .modal-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
 
     /* Toast */
     .toast {
       position: fixed;
-      bottom: 76px;
+      bottom: calc(70px + env(safe-area-inset-bottom));
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      transform: translateX(-50%) translateY(16px);
       z-index: 120;
       background: #0f172a;
       color: #ffffff;
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 10px;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
@@ -997,55 +999,31 @@
 </head>
 <body>
 
-  <header class="app-header">
-    <div class="app-title">EMI Calculator</div>
-    <div id="statusPill" class="status-pill">Loading...</div>
+  <!-- 1. Sticky Top Bar + Eligibility Pill -->
+  <header class="sticky-top-bar">
+    <div class="header-row">
+      <div class="app-title">EMI Calculator</div>
+      <div class="header-actions">
+        <button type="button" id="newSessionBtn" class="new-mini-btn">+ New</button>
+        <div id="statusPill" class="status-pill">Loading...</div>
+      </div>
+    </div>
+
+    <button type="button" id="openEligSheetBtn" class="elig-pill" aria-label="Edit customer eligibility">
+      <div id="eligPillText" class="elig-pill-summary">NEW &bull; Limit: No limit &bull; LTV: 100%</div>
+      <span class="elig-pill-edit">Edit</span>
+    </button>
   </header>
 
   <main class="container">
     <!-- ==================== VIEW 1: CALCULATOR ==================== -->
     <div id="viewCalc" class="view-section active">
 
-      <!-- 1. Customer Eligibility (Compact Inside-Box Style) -->
-      <section class="card">
-        <div class="card-header-row" style="margin-bottom: 8px;">
-          <div class="section-label">Customer Eligibility</div>
-          <button type="button" id="newSessionBtn" class="btn-sm active" style="height:28px; padding:0 9px; font-size:11px;">+ New</button>
-        </div>
-
-        <div class="compact-row-2">
-          <div class="in-field">
-            <div class="in-field-top"><label for="customerType">Customer Type</label></div>
-            <select id="customerType">
-              <option value="NEW">NEW</option>
-              <option value="EMI CARD">EMI CARD</option>
-              <option value="VIRTUAL">VIRTUAL</option>
-              <option value="W/O CARD">W/O CARD</option>
-            </select>
-          </div>
-          <div class="in-field">
-            <div class="in-field-top"><label for="approvedLimit">Approved Limit (₹)</label></div>
-            <input type="number" id="approvedLimit" inputmode="numeric" placeholder="e.g. 50000" />
-          </div>
-        </div>
-
-        <div class="compact-row-2" style="margin-bottom: 0;">
-          <div class="in-field">
-            <div class="in-field-top"><label for="ltvPercent">LTV (%)</label></div>
-            <input type="number" id="ltvPercent" inputmode="decimal" placeholder="e.g. 75" />
-          </div>
-          <div class="in-field">
-            <div class="in-field-top"><label for="emiCapping">EMI Capping (₹)</label></div>
-            <input type="number" id="emiCapping" inputmode="numeric" placeholder="e.g. 4000" />
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. Divided Box: Model Search | Manual Calculator -->
+      <!-- Search / Manual Mode Card + Horizontal Model Chips -->
       <section class="card">
         <div class="mode-tabs">
-          <button type="button" id="btnModeSearch" class="mode-tab active">Model Search</button>
-          <button type="button" id="btnModeManual" class="mode-tab">Manual Calculator</button>
+          <button type="button" id="btnModeSearch" class="mode-tab active">Model search</button>
+          <button type="button" id="btnModeManual" class="mode-tab">Manual calculator</button>
         </div>
 
         <!-- Pane A: Model Search -->
@@ -1064,7 +1042,7 @@
           <div id="resultsList" class="results-list"></div>
         </div>
 
-        <!-- Pane B: Manual Calculator (Compact Inside-Box + Smart RFC/EXW) -->
+        <!-- Pane B: Manual Calculator -->
         <div id="paneManualCalc" class="mode-pane">
           <div class="compact-row-3">
             <div class="in-field">
@@ -1155,7 +1133,7 @@
             </div>
           </div>
 
-          <button type="button" id="mcResetBtn" class="btn-secondary" style="width:100%; height:36px; font-size:13px;">Reset Manual</button>
+          <button type="button" id="mcResetBtn" class="btn-secondary" style="width:100%; height:36px; font-size:13px;">Reset manual</button>
 
           <!-- Live Manual Calculation Output -->
           <div id="mcResultBox" class="mc-result">
@@ -1195,63 +1173,63 @@
                   <td id="mcOutDbd" class="v cell-danger">₹0</td>
                 </tr>
                 <tr>
-                  <td class="k">ROI Amount</td>
+                  <td class="k">ROI amount</td>
                   <td id="mcOutRoi" class="v cell-danger">₹0</td>
-                  <td class="k">Net Disbursal</td>
+                  <td class="k">Net disbursal</td>
                   <td id="mcOutDisb" class="v cell-primary">₹0</td>
                 </tr>
                 <tr>
-                  <td class="k">Extra Cost</td>
+                  <td class="k">Extra cost</td>
                   <td id="mcOutExtra" class="v cell-danger">₹0</td>
-                  <td class="k">NBFC Max</td>
+                  <td class="k">NBFC max</td>
                   <td id="mcOutNbfc" class="v">-</td>
                 </tr>
               </tbody>
             </table>
 
             <div class="grid-2">
-              <button type="button" id="mcCopyBtn" class="btn-primary">Copy Result</button>
-              <button type="button" id="mcAddToListBtn" class="btn-success">+ Add to List</button>
+              <button type="button" id="mcCopyBtn" class="btn-primary">Copy result</button>
+              <button type="button" id="mcAddToListBtn" class="btn-success">+ Add to list</button>
             </div>
+          </div>
+        </div>
+
+        <!-- 2. Horizontal Model Chips Bar -->
+        <div id="chipsBarWrap" class="chips-bar-wrap hidden">
+          <div id="modelChipsScroll" class="model-chips-scroll"></div>
+          <div class="chips-actions">
+            <button type="button" id="allQuoteBtn" class="btn-sm active" style="height:32px; padding:0 8px; font-size:11.5px;">All quote</button>
+            <button type="button" id="clearAllModelsBtn" class="btn-sm danger-soft" style="height:32px; padding:0 8px; font-size:11.5px;">Clear</button>
           </div>
         </div>
       </section>
 
-      <!-- Multi-Model Bar -->
-      <div id="multiActionBar" class="multi-bar hidden">
-        <div id="multiBarInfo" class="multi-bar-info">0 Models Selected</div>
-        <div class="multi-bar-btns">
-          <button type="button" id="allQuoteBtn" class="btn-sm active">All Quote</button>
-          <button type="button" id="clearAllModelsBtn" class="btn-sm danger-soft">Clear All</button>
-        </div>
-      </div>
-
-      <!-- 3. Multiple Active Models & Calculated Schemes Stack -->
-      <div id="productsStack" class="product-stack"></div>
+      <!-- Focused Active Model View -->
+      <div id="focusedModelContainer"></div>
     </div>
 
-    <!-- ==================== VIEW 2: QUEUE (SAVED ELIGIBILITY SESSIONS) ==================== -->
+    <!-- ==================== VIEW 2: QUEUE ==================== -->
     <div id="viewQueue" class="view-section">
       <section class="card">
         <div class="card-header-row">
-          <div class="section-label">Saved Eligibility History (<span id="qCount">0</span>)</div>
-          <button type="button" id="clearQueueAllBtn" class="btn-sm danger-soft">Clear All</button>
+          <div class="section-label">Saved eligibility history (<span id="qCount">0</span>)</div>
+          <button type="button" id="clearQueueAllBtn" class="btn-sm danger-soft">Clear all</button>
         </div>
-        <div class="search-wrap" style="margin-bottom:10px;">
+        <div class="search-wrap" style="margin-bottom:9px;">
           <input type="text" id="qSearch" class="search-input" placeholder="Search by limit, type, LTV, or model..." />
         </div>
         <div id="qList" class="list-stack"></div>
       </section>
     </div>
 
-    <!-- ==================== VIEW 3: TOOLS (DEALER SEARCH ONLY) ==================== -->
+    <!-- ==================== VIEW 3: TOOLS (DEALER SEARCH) ==================== -->
     <div id="viewTools" class="view-section">
       <section class="card">
         <div class="card-header-row">
-          <div class="section-label">Dealer Search</div>
+          <div class="section-label">Dealer search</div>
           <button type="button" id="dealerFavBtn" class="btn-sm">Favorites</button>
         </div>
-        <div class="search-wrap" style="margin-bottom:10px;">
+        <div class="search-wrap" style="margin-bottom:9px;">
           <input type="text" id="dealerSearch" class="search-input" placeholder="Search dealer name, ID, or city..." />
         </div>
         <div id="dealerResults" class="list-stack">
@@ -1260,7 +1238,6 @@
       </section>
     </div>
 
-    <!-- Classic App Footer -->
     <footer class="app-footer">
       Persistent Portal &bull; EMI Calculator crafted by lakshya
     </footer>
@@ -1282,17 +1259,61 @@
     </button>
   </nav>
 
-  <!-- Manual Scheme Modal -->
-  <div id="manualModal" class="modal-backdrop">
-    <div class="modal-box">
+  <!-- Slide-Up Bottom Sheet: Customer Eligibility -->
+  <div id="eligSheetModal" class="modal-backdrop">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
       <div class="card-header-row" style="margin-bottom:0;">
-        <div id="manualModalTitle" class="modal-title">Add Manual Scheme</div>
+        <div class="modal-title">Customer eligibility</div>
+        <button type="button" id="closeEligSheetBtn" class="btn-sm active">Done</button>
+      </div>
+
+      <div class="compact-row-2">
+        <div class="in-field">
+          <div class="in-field-top"><label for="customerType">Customer type</label></div>
+          <select id="customerType">
+            <option value="NEW">NEW</option>
+            <option value="EMI CARD">EMI CARD</option>
+            <option value="VIRTUAL">VIRTUAL</option>
+            <option value="W/O CARD">W/O CARD</option>
+          </select>
+        </div>
+        <div class="in-field">
+          <div class="in-field-top"><label for="approvedLimit">Approved limit (₹)</label></div>
+          <input type="number" id="approvedLimit" inputmode="numeric" placeholder="e.g. 50000" />
+        </div>
+      </div>
+
+      <div class="compact-row-2" style="margin-bottom:0;">
+        <div class="in-field">
+          <div class="in-field-top"><label for="ltvPercent">LTV (%)</label></div>
+          <input type="number" id="ltvPercent" inputmode="decimal" placeholder="e.g. 75" />
+        </div>
+        <div class="in-field">
+          <div class="in-field-top"><label for="emiCapping">EMI capping (₹)</label></div>
+          <input type="number" id="emiCapping" inputmode="numeric" placeholder="e.g. 4000" />
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:4px;">
+        <button type="button" id="resetEligSheetBtn" class="btn-secondary">Reset eligibility</button>
+        <button type="button" id="applyEligSheetBtn" class="btn-primary">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Up Manual Scheme Modal -->
+  <div id="manualModal" class="modal-backdrop">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="card-header-row" style="margin-bottom:0;">
+        <div id="manualModalTitle" class="modal-title">Add manual scheme</div>
         <button type="button" id="closeManualModalBtn" class="btn-sm">Close</button>
       </div>
 
       <div class="compact-row-2">
         <div class="in-field">
-          <div class="in-field-top"><label for="manTenure">Total Tenure</label></div>
+          <div class="in-field-top"><label for="manTenure">Total tenure</label></div>
           <input type="number" id="manTenure" inputmode="numeric" placeholder="e.g. 12" />
         </div>
         <div class="in-field">
@@ -1319,21 +1340,22 @@
 
       <div class="grid-2">
         <button type="button" id="cancelManualBtn" class="btn-secondary">Cancel</button>
-        <button type="button" id="saveManualSchemeBtn" class="btn-success">Add Scheme</button>
+        <button type="button" id="saveManualSchemeBtn" class="btn-success">Add scheme</button>
       </div>
     </div>
   </div>
 
   <!-- Quotation Image Modal -->
   <div id="quoteModal" class="modal-backdrop">
-    <div class="modal-box">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
       <div class="card-header-row" style="margin-bottom:0;">
-        <div class="modal-title">Customer Quotation</div>
+        <div class="modal-title">Customer quotation</div>
         <button type="button" id="closeQuoteModalBtn" class="btn-sm">Close</button>
       </div>
       <img id="quoteImgPreview" class="modal-img" alt="Customer Quotation" />
       <div class="grid-2">
-        <button type="button" id="copyQuoteImgBtn" class="btn-primary">Copy Image</button>
+        <button type="button" id="copyQuoteImgBtn" class="btn-primary">Copy image</button>
         <button type="button" id="downloadQuoteImgBtn" class="btn-success">Download PNG</button>
       </div>
     </div>
@@ -1364,6 +1386,7 @@
 
     let calcMode = 'search';
     let activeProducts = [];
+    let selectedProductIdx = 0;
     let currentSessionId = Date.now();
     let savedSessions = [];
     try {
@@ -1380,6 +1403,9 @@
 
     // DOM References
     const statusPill = document.getElementById('statusPill');
+    const openEligSheetBtn = document.getElementById('openEligSheetBtn');
+    const eligPillText = document.getElementById('eligPillText');
+    const eligSheetModal = document.getElementById('eligSheetModal');
     const customerTypeEl = document.getElementById('customerType');
     const approvedLimitEl = document.getElementById('approvedLimit');
     const ltvPercentEl = document.getElementById('ltvPercent');
@@ -1434,12 +1460,12 @@
     const mcCopyBtn = document.getElementById('mcCopyBtn');
     const mcAddToListBtn = document.getElementById('mcAddToListBtn');
 
-    // Multi-Model Stack DOM
-    const multiActionBar = document.getElementById('multiActionBar');
-    const multiBarInfo = document.getElementById('multiBarInfo');
+    // Horizontal Chips & Focused Model DOM
+    const chipsBarWrap = document.getElementById('chipsBarWrap');
+    const modelChipsScroll = document.getElementById('modelChipsScroll');
     const allQuoteBtn = document.getElementById('allQuoteBtn');
     const clearAllModelsBtn = document.getElementById('clearAllModelsBtn');
-    const productsStack = document.getElementById('productsStack');
+    const focusedModelContainer = document.getElementById('focusedModelContainer');
 
     // Manual Scheme Modal DOM
     const manualModal = document.getElementById('manualModal');
@@ -1472,7 +1498,7 @@
       toastEl.textContent = msg;
       toastEl.className = 'toast show' + (type ? ` ${type}` : '');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toastEl.className = 'toast'; }, 2600);
+      toastTimer = setTimeout(() => { toastEl.className = 'toast'; }, 2500);
     }
 
     function setStatus(text, type = '') {
@@ -1488,7 +1514,49 @@
         .replace(/"/g, '&quot;');
     }
 
-    /* ==================== MODE SWITCH (SEARCH / MANUAL CALCULATOR) ==================== */
+    /* ==================== STICKY ELIGIBILITY PILL & BOTTOM SHEET ==================== */
+    function updateEligPillSummary() {
+      const type = customerTypeEl.value || 'NEW';
+      const limitVal = parseFloat(approvedLimitEl.value) || 0;
+      const ltvVal = parseFloat(ltvPercentEl.value) || 0;
+      const capVal = parseFloat(emiCappingEl.value) || 0;
+
+      const parts = [
+        type,
+        limitVal > 0 ? `Limit: ₹${Math.round(limitVal).toLocaleString('en-IN')}` : 'No limit',
+        `LTV: ${ltvVal > 0 ? ltvVal + '%' : '100%'}`
+      ];
+      if (capVal > 0) parts.push(`Cap: ₹${Math.round(capVal).toLocaleString('en-IN')}`);
+      eligPillText.innerHTML = parts.join(' &bull; ');
+    }
+
+    function openEligSheet() {
+      eligSheetModal.classList.add('show');
+    }
+
+    function closeEligSheet() {
+      eligSheetModal.classList.remove('show');
+      updateEligPillSummary();
+    }
+
+    openEligSheetBtn.addEventListener('click', openEligSheet);
+    document.getElementById('closeEligSheetBtn').addEventListener('click', closeEligSheet);
+    document.getElementById('applyEligSheetBtn').addEventListener('click', closeEligSheet);
+    eligSheetModal.addEventListener('click', (e) => {
+      if (e.target === eligSheetModal) closeEligSheet();
+    });
+
+    document.getElementById('resetEligSheetBtn').addEventListener('click', () => {
+      customerTypeEl.value = 'NEW';
+      approvedLimitEl.value = '';
+      ltvPercentEl.value = '';
+      emiCappingEl.value = '';
+      onEligibilityChange(true);
+      updateEligPillSummary();
+      showToast('Eligibility reset');
+    });
+
+    /* ==================== MODE SWITCH ==================== */
     function setCalcMode(mode) {
       calcMode = mode;
       btnModeSearch.classList.toggle('active', mode === 'search');
@@ -1587,7 +1655,6 @@
       const loanInp = parseFloat(mcLoan.value) || 0;
       const wasRfcSelected = (trigger !== 'RESET') && isPhone && (parseFloat(mcRfc.value) > 0);
 
-      // Show only RFC for Phone/Watch OR only EXW for Other
       if (isPhone) {
         mcRfcBox.classList.remove('hidden');
         mcExwBox.classList.add('hidden');
@@ -1805,7 +1872,7 @@
       mcOutRoi.textContent = '₹' + Math.round(roiAmt).toLocaleString('en-IN');
       mcOutDisb.textContent = '₹' + Math.round(netDisb).toLocaleString('en-IN');
       mcOutExtra.textContent = '₹' + Math.round(extra).toLocaleString('en-IN');
-      mcOutNbfc.textContent = limitInput > 0 ? ('₹' + Math.floor(nbfcMaxL).toLocaleString('en-IN')) : 'No Limit';
+      mcOutNbfc.textContent = limitInput > 0 ? ('₹' + Math.floor(nbfcMaxL).toLocaleString('en-IN')) : 'No limit';
 
       lastManualResult = {
         label: (mcLabel.value.trim() || 'MANUAL SCHEME').toUpperCase(),
@@ -1903,7 +1970,7 @@
 
       copyText(text, () => {
         mcCopyBtn.textContent = 'Copied';
-        setTimeout(() => { mcCopyBtn.textContent = 'Copy Result'; }, 1500);
+        setTimeout(() => { mcCopyBtn.textContent = 'Copy result'; }, 1500);
         showToast('Result copied', 'success');
       });
     });
@@ -1925,18 +1992,18 @@
         hidden: false
       };
 
-      const existing = activeProducts.find(p =>
+      const existingIdx = activeProducts.findIndex(p =>
         p.brand === 'MANUAL' && p.model === r.label && Number(p.inputs.inv || 0) === Number(r.inv || 0)
       );
 
-      if (existing) {
+      if (existingIdx !== -1) {
+        const existing = activeProducts[existingIdx];
         const newIdx = existing.schemes.length;
         existing.schemes.push(newScheme);
         if (r.hasManualLoan) existing.manualLoans[newIdx] = r.loan;
-        existing.collapsed = false;
+        selectedProductIdx = existingIdx;
         showToast('Scheme added to ' + existing.model, 'success');
       } else {
-        activeProducts.forEach(p => { p.collapsed = true; });
         const manualLoansObj = {};
         if (r.hasManualLoan) manualLoansObj[0] = r.loan;
         activeProducts.push({
@@ -1960,17 +2027,14 @@
           sortState: { key: 'dp', dir: 'asc' },
           showDetails: false,
           showAll: false,
-          collapsed: false,
           calculated: []
         });
-        showToast('Added to Models List', 'success');
+        selectedProductIdx = activeProducts.length - 1;
+        showToast('Added to models', 'success');
       }
 
       recalcAllProducts(true);
       autoSaveSession();
-      setTimeout(() => {
-        productsStack.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 80);
     });
 
     /* ==================== DATE PARSING & EXPIRY ==================== */
@@ -2368,8 +2432,6 @@
     }
 
     function addProductToActiveList(item) {
-      activeProducts.forEach(p => { p.collapsed = true; });
-
       const baseMrp = item.mrp > 0 ? item.mrp : '';
       const mrpNum = parseFloat(baseMrp) || 0;
 
@@ -2398,11 +2460,11 @@
         sortState: { key: 'dp', dir: 'asc' },
         showDetails: false,
         showAll: false,
-        collapsed: false,
         calculated: []
       };
 
       activeProducts.push(product);
+      selectedProductIdx = activeProducts.length - 1;
 
       modelSearch.value = '';
       clearSearch.classList.remove('show');
@@ -2410,11 +2472,6 @@
 
       recalcAllProducts(true);
       autoSaveSession();
-
-      setTimeout(() => {
-        const lastCard = productsStack.lastElementChild;
-        if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 80);
     }
 
     /* ==================== MULTI-MODEL CALCULATION ENGINE ==================== */
@@ -2646,139 +2703,157 @@
     function recalcAllProducts(fullRender = false) {
       activeProducts.forEach(p => computeProductSchemes(p));
       if (fullRender) {
-        renderProductsStack();
+        renderHorizontalChipsAndFocus();
       } else {
-        activeProducts.forEach((_, pIdx) => updateProductTableOnly(pIdx));
+        updateFocusedTableOnly();
       }
     }
 
-    function updateMultiActionBar() {
+    /* ==================== 2. HORIZONTAL MODEL CHIPS + FULL-SCREEN FOCUS VIEW ==================== */
+    function renderHorizontalChipsAndFocus() {
       if (activeProducts.length === 0) {
-        multiActionBar.classList.add('hidden');
-      } else {
-        multiActionBar.classList.remove('hidden');
-        multiBarInfo.textContent = `${activeProducts.length} ${activeProducts.length === 1 ? 'Model' : 'Models'} Active`;
+        chipsBarWrap.classList.add('hidden');
+        focusedModelContainer.innerHTML = '';
+        return;
       }
-    }
 
-    function renderProductsStack() {
-      updateMultiActionBar();
-      productsStack.innerHTML = '';
+      if (selectedProductIdx >= activeProducts.length) {
+        selectedProductIdx = activeProducts.length - 1;
+      }
+      if (selectedProductIdx < 0) selectedProductIdx = 0;
 
-      activeProducts.forEach((prod, pIdx) => {
-        const card = document.createElement('section');
-        card.className = 'card product-card' + (prod.collapsed ? ' collapsed' : '');
-        card.dataset.pidx = pIdx;
+      chipsBarWrap.classList.remove('hidden');
+      allQuoteBtn.classList.toggle('hidden', activeProducts.length < 2);
 
-        const isPhone = isMobileDeviceCat(prod.category);
-        const inp = prod.inputs;
-        const mNum = parseFloat(inp.mrp) || 0;
-        const iNum = parseFloat(inp.inv) || 0;
-        const varVal = (iNum > mNum && mNum > 0) ? (iNum - mNum) : 0;
-        const rfcSlab = getRfcSlabValue(mNum);
-        const rfcVal = isPhone ? (parseFloat(inp.rfc) || 0) : 0;
-        const gtlVal = parseFloat(inp.gtl) || 0;
-
-        const validCount = prod.calculated.filter(d => !d.isBreached && !d.hidden && d.loan > 0).length;
-        const title = getProductDisplayTitle(prod);
-        const invPreview = (iNum || mNum) > 0 ? ` • ₹${Math.round(iNum || mNum).toLocaleString('en-IN')}` : '';
-
-        const gtlOptions = [0, 699, 1099, 1199, 1499, 1799, 2398]
-          .map(v => `<option value="${v}" ${gtlVal === v ? 'selected' : ''}>${v}</option>`).join('');
-
-        let rfcOptions = `<option value="0" ${rfcVal === 0 ? 'selected' : ''}>0</option>`;
-        if (isPhone && rfcSlab > 0) {
-          rfcOptions += `<option value="${rfcSlab}" ${rfcVal === rfcSlab ? 'selected' : ''}>${rfcSlab}</option>`;
-        }
-
-        // Smart single slot: RFC for mobile/watch, EXW for all other categories
-        const rfcOrExwBox = isPhone
-          ? `<div class="in-field">
-               <div class="in-field-top"><label for="prfc_${pIdx}">RFC (₹)</label></div>
-               <select id="prfc_${pIdx}" data-pfield="rfc" data-pidx="${pIdx}">${rfcOptions}</select>
-             </div>`
-          : `<div class="in-field">
-               <div class="in-field-top"><label for="pexw_${pIdx}">EXW (₹)</label></div>
-               <input type="number" id="pexw_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.exw)}" data-pfield="exw" data-pidx="${pIdx}" />
-             </div>`;
-
-        card.innerHTML = `
-          <div class="product-header" data-action="toggle-collapse" data-pidx="${pIdx}">
-            <div class="product-header-left">
-              <span class="toggle-arrow">${prod.collapsed ? '&#9654;' : '&#9660;'}</span>
-              <div style="min-width:0;">
-                <div class="model-title">${escapeHtml(title)}</div>
-                <div class="model-sub" id="psub_${pIdx}">${escapeHtml(prod.category)}${invPreview} &bull; ${validCount}/${prod.calculated.length} Eligible</div>
-              </div>
-            </div>
-            <button type="button" class="btn-sm danger-soft" data-action="remove-prod" data-pidx="${pIdx}">Remove</button>
-          </div>
-
-          <div class="product-body">
-            <!-- Row 1: MRP | Invoice (+ smart VAR badge) | Target DP -->
-            <div class="compact-row-3">
-              <div class="in-field">
-                <div class="in-field-top"><label for="pmrp_${pIdx}">MRP (₹)</label></div>
-                <input type="number" id="pmrp_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.mrp)}" data-pfield="mrp" data-pidx="${pIdx}" />
-              </div>
-              <div class="in-field">
-                <div class="in-field-top">
-                  <label for="pinv_${pIdx}">Invoice</label>
-                  <span id="pvarbadge_${pIdx}" class="var-badge ${varVal > 0 ? 'show' : ''}">${varVal > 0 ? '+₹' + Math.round(varVal).toLocaleString('en-IN') : ''}</span>
-                </div>
-                <input type="number" id="pinv_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.inv)}" data-pfield="inv" data-pidx="${pIdx}" />
-              </div>
-              <div class="in-field">
-                <div class="in-field-top"><label for="ptdp_${pIdx}">Target DP</label></div>
-                <input type="number" id="ptdp_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.targetDp)}" data-pfield="targetDp" data-pidx="${pIdx}" />
-              </div>
-            </div>
-
-            <!-- Row 2: GTL | RFC or EXW | Margin | Dealer -->
-            <div class="compact-row-4" style="margin-bottom: 0;">
-              <div class="in-field">
-                <div class="in-field-top"><label for="pgtl_${pIdx}">GTL (₹)</label></div>
-                <select id="pgtl_${pIdx}" data-pfield="gtl" data-pidx="${pIdx}">${gtlOptions}</select>
-              </div>
-              ${rfcOrExwBox}
-              <div class="in-field">
-                <div class="in-field-top"><label for="pmar_${pIdx}">Margin</label></div>
-                <input type="number" id="pmar_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.margin)}" data-pfield="margin" data-pidx="${pIdx}" />
-              </div>
-              <div class="in-field">
-                <div class="in-field-top"><label for="pdlr_${pIdx}">Dealer</label></div>
-                <input type="number" id="pdlr_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.dealer)}" data-pfield="dealer" data-pidx="${pIdx}" />
-              </div>
-            </div>
-
-            <div class="toolbar">
-              <select class="tool-select" data-action="sort-select" data-pidx="${pIdx}">
-                <option value="dp" ${prod.sortState.key === 'dp' ? 'selected' : ''}>Sort: Lowest DP</option>
-                <option value="emi" ${prod.sortState.key === 'emi' ? 'selected' : ''}>Sort: Lowest EMI</option>
-                <option value="currentTenure" ${prod.sortState.key === 'currentTenure' ? 'selected' : ''}>Sort: Tenure</option>
-                <option value="daily" ${prod.sortState.key === 'daily' ? 'selected' : ''}>Sort: Daily EMI</option>
-              </select>
-              <button type="button" class="btn-sm success" data-action="add-manual" data-pidx="${pIdx}">+ Manual</button>
-              <button type="button" class="btn-sm ${prod.showDetails ? 'active' : ''}" data-action="toggle-details" data-pidx="${pIdx}">Details</button>
-              <button type="button" class="btn-sm ${prod.showAll ? 'active' : ''}" data-action="toggle-all" data-pidx="${pIdx}">Show All</button>
-              <button type="button" class="btn-sm active" data-action="single-quote" data-pidx="${pIdx}">Quote</button>
-            </div>
-
-            <div class="table-wrap">
-              <table id="ptable_${pIdx}" class="schemes-table ${prod.showDetails ? 'show-details' : ''}">
-                <thead id="pthead_${pIdx}"></thead>
-                <tbody id="ptbody_${pIdx}"></tbody>
-              </table>
-            </div>
+      modelChipsScroll.innerHTML = activeProducts.map((p, idx) => {
+        const isAct = idx === selectedProductIdx;
+        const shortTitle = p.isNonTieup ? `NT: ${p.model}` : p.model;
+        return `
+          <div class="model-chip ${isAct ? 'active' : ''}" data-chip-idx="${idx}">
+            <span>${escapeHtml(shortTitle)}</span>
+            <span class="chip-close" data-chip-del="${idx}" title="Remove">×</span>
           </div>
         `;
+      }).join('');
 
-        productsStack.appendChild(card);
-        updateProductTableOnly(pIdx);
-      });
+      // Scroll active chip into view smoothly
+      const activeChip = modelChipsScroll.querySelector('.model-chip.active');
+      if (activeChip) {
+        activeChip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+
+      renderFocusedModelCard();
     }
 
-    function updateProductTableOnly(pIdx) {
+    function renderFocusedModelCard() {
+      const pIdx = selectedProductIdx;
+      const prod = activeProducts[pIdx];
+      if (!prod) {
+        focusedModelContainer.innerHTML = '';
+        return;
+      }
+
+      const isPhone = isMobileDeviceCat(prod.category);
+      const inp = prod.inputs;
+      const mNum = parseFloat(inp.mrp) || 0;
+      const iNum = parseFloat(inp.inv) || 0;
+      const varVal = (iNum > mNum && mNum > 0) ? (iNum - mNum) : 0;
+      const rfcSlab = getRfcSlabValue(mNum);
+      const rfcVal = isPhone ? (parseFloat(inp.rfc) || 0) : 0;
+      const gtlVal = parseFloat(inp.gtl) || 0;
+
+      const validCount = prod.calculated.filter(d => !d.isBreached && !d.hidden && d.loan > 0).length;
+      const title = getProductDisplayTitle(prod);
+      const invPreview = (iNum || mNum) > 0 ? ` • ₹${Math.round(iNum || mNum).toLocaleString('en-IN')}` : '';
+
+      const gtlOptions = [0, 699, 1099, 1199, 1499, 1799, 2398]
+        .map(v => `<option value="${v}" ${gtlVal === v ? 'selected' : ''}>${v}</option>`).join('');
+
+      let rfcOptions = `<option value="0" ${rfcVal === 0 ? 'selected' : ''}>0</option>`;
+      if (isPhone && rfcSlab > 0) {
+        rfcOptions += `<option value="${rfcSlab}" ${rfcVal === rfcSlab ? 'selected' : ''}>${rfcSlab}</option>`;
+      }
+
+      const rfcOrExwBox = isPhone
+        ? `<div class="in-field">
+             <div class="in-field-top"><label for="prfc_${pIdx}">RFC (₹)</label></div>
+             <select id="prfc_${pIdx}" data-pfield="rfc" data-pidx="${pIdx}">${rfcOptions}</select>
+           </div>`
+        : `<div class="in-field">
+             <div class="in-field-top"><label for="pexw_${pIdx}">EXW (₹)</label></div>
+             <input type="number" id="pexw_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.exw)}" data-pfield="exw" data-pidx="${pIdx}" />
+           </div>`;
+
+      focusedModelContainer.innerHTML = `
+        <section class="card">
+          <div class="focus-model-header">
+            <div style="min-width:0;">
+              <div class="model-title">${escapeHtml(title)}</div>
+              <div class="model-sub" id="psub_${pIdx}">${escapeHtml(prod.category)}${invPreview} &bull; ${validCount}/${prod.calculated.length} eligible</div>
+            </div>
+            <button type="button" class="btn-sm active" data-action="single-quote" data-pidx="${pIdx}">Quote</button>
+          </div>
+
+          <div class="compact-row-3">
+            <div class="in-field">
+              <div class="in-field-top"><label for="pmrp_${pIdx}">MRP (₹)</label></div>
+              <input type="number" id="pmrp_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.mrp)}" data-pfield="mrp" data-pidx="${pIdx}" />
+            </div>
+            <div class="in-field">
+              <div class="in-field-top">
+                <label for="pinv_${pIdx}">Invoice</label>
+                <span id="pvarbadge_${pIdx}" class="var-badge ${varVal > 0 ? 'show' : ''}">${varVal > 0 ? '+₹' + Math.round(varVal).toLocaleString('en-IN') : ''}</span>
+              </div>
+              <input type="number" id="pinv_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.inv)}" data-pfield="inv" data-pidx="${pIdx}" />
+            </div>
+            <div class="in-field">
+              <div class="in-field-top"><label for="ptdp_${pIdx}">Target DP</label></div>
+              <input type="number" id="ptdp_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.targetDp)}" data-pfield="targetDp" data-pidx="${pIdx}" />
+            </div>
+          </div>
+
+          <div class="compact-row-4" style="margin-bottom: 0;">
+            <div class="in-field">
+              <div class="in-field-top"><label for="pgtl_${pIdx}">GTL (₹)</label></div>
+              <select id="pgtl_${pIdx}" data-pfield="gtl" data-pidx="${pIdx}">${gtlOptions}</select>
+            </div>
+            ${rfcOrExwBox}
+            <div class="in-field">
+              <div class="in-field-top"><label for="pmar_${pIdx}">Margin</label></div>
+              <input type="number" id="pmar_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.margin)}" data-pfield="margin" data-pidx="${pIdx}" />
+            </div>
+            <div class="in-field">
+              <div class="in-field-top"><label for="pdlr_${pIdx}">Dealer</label></div>
+              <input type="number" id="pdlr_${pIdx}" inputmode="numeric" placeholder="0" value="${escapeHtml(inp.dealer)}" data-pfield="dealer" data-pidx="${pIdx}" />
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <select class="tool-select" data-action="sort-select" data-pidx="${pIdx}">
+              <option value="dp" ${prod.sortState.key === 'dp' ? 'selected' : ''}>Sort: Lowest DP</option>
+              <option value="emi" ${prod.sortState.key === 'emi' ? 'selected' : ''}>Sort: Lowest EMI</option>
+              <option value="currentTenure" ${prod.sortState.key === 'currentTenure' ? 'selected' : ''}>Sort: Tenure</option>
+              <option value="daily" ${prod.sortState.key === 'daily' ? 'selected' : ''}>Sort: Daily EMI</option>
+            </select>
+            <button type="button" class="btn-sm success" data-action="add-manual" data-pidx="${pIdx}">+ Manual</button>
+            <button type="button" class="btn-sm ${prod.showDetails ? 'active' : ''}" data-action="toggle-details" data-pidx="${pIdx}">Details</button>
+            <button type="button" class="btn-sm ${prod.showAll ? 'active' : ''}" data-action="toggle-all" data-pidx="${pIdx}">Show all</button>
+          </div>
+
+          <div class="table-wrap">
+            <table id="ptable_${pIdx}" class="schemes-table ${prod.showDetails ? 'show-details' : ''}">
+              <thead id="pthead_${pIdx}"></thead>
+              <tbody id="ptbody_${pIdx}"></tbody>
+            </table>
+          </div>
+        </section>
+      `;
+
+      updateFocusedTableOnly();
+    }
+
+    function updateFocusedTableOnly() {
+      const pIdx = selectedProductIdx;
       const prod = activeProducts[pIdx];
       if (!prod) return;
 
@@ -2794,7 +2869,7 @@
       const iNum = parseFloat(prod.inputs.inv) || 0;
       const invPreview = (iNum || mNum) > 0 ? ` • ₹${Math.round(iNum || mNum).toLocaleString('en-IN')}` : '';
       if (subEl) {
-        subEl.textContent = `${prod.category}${invPreview} • ${validCount}/${prod.calculated.length} Eligible`;
+        subEl.textContent = `${prod.category}${invPreview} • ${validCount}/${prod.calculated.length} eligible`;
       }
 
       const sortState = prod.sortState || { key: 'dp', dir: 'asc' };
@@ -2813,12 +2888,12 @@
           <th class="detail-col" data-sort="pf" data-pidx="${pIdx}">PF${arrow('pf')}</th>
           <th class="detail-col" data-sort="roi" data-pidx="${pIdx}">ROI%${arrow('roi')}</th>
           <th class="detail-col" data-sort="fixedEmi" data-pidx="${pIdx}">Fixed${arrow('fixedEmi')}</th>
-          <th class="detail-col" data-sort="netDisb" data-pidx="${pIdx}">Net Disb${arrow('netDisb')}</th>
+          <th class="detail-col" data-sort="netDisb" data-pidx="${pIdx}">Net disb${arrow('netDisb')}</th>
           <th class="detail-col" data-sort="extra" data-pidx="${pIdx}">Extra${arrow('extra')}</th>
           ${isNT
             ? `<th class="detail-col" data-sort="minLoan" data-pidx="${pIdx}">Min${arrow('minLoan')}</th>
                <th class="detail-col" data-sort="maxLoan" data-pidx="${pIdx}">Max${arrow('maxLoan')}</th>`
-            : `<th class="detail-col" data-sort="nbfcMaxL" data-pidx="${pIdx}">NBFC Lmt${arrow('nbfcMaxL')}</th>`
+            : `<th class="detail-col" data-sort="nbfcMaxL" data-pidx="${pIdx}">NBFC lmt${arrow('nbfcMaxL')}</th>`
           }
           <th>Act</th>
         </tr>
@@ -2844,7 +2919,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="${totalCols}" class="empty-msg">
-              No eligible schemes. Tap "+ Manual" or "Show All" to inspect.
+              No eligible schemes. Tap "+ Manual" or "Show all" to inspect.
             </td>
           </tr>
         `;
@@ -2854,8 +2929,8 @@
       const badgeMeta = {
         DP: { text: 'Lowest DP', cls: 'tag-dp', rowCls: 'row-dp' },
         EMI: { text: 'Lowest EMI', cls: 'tag-emi', rowCls: 'row-emi' },
-        POP: { text: 'Top Choice', cls: 'tag-pop', rowCls: 'row-pop' },
-        BAL: { text: 'Best Value', cls: 'tag-bal', rowCls: 'row-bal' }
+        POP: { text: 'Top choice', cls: 'tag-pop', rowCls: 'row-pop' },
+        BAL: { text: 'Best value', cls: 'tag-bal', rowCls: 'row-bal' }
       };
 
       tbody.innerHTML = list.map(d => {
@@ -2926,7 +3001,29 @@
       }).join('');
     }
 
-    /* ==================== DELEGATED EVENTS FOR MULTI-MODEL STACK ==================== */
+    /* ==================== CHIP SELECTION & REMOVAL ==================== */
+    modelChipsScroll.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-chip-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const idx = parseInt(delBtn.dataset.chipDel, 10);
+        activeProducts.splice(idx, 1);
+        if (selectedProductIdx >= activeProducts.length) {
+          selectedProductIdx = Math.max(0, activeProducts.length - 1);
+        }
+        renderHorizontalChipsAndFocus();
+        autoSaveSession();
+        return;
+      }
+
+      const chip = e.target.closest('[data-chip-idx]');
+      if (chip) {
+        selectedProductIdx = parseInt(chip.dataset.chipIdx, 10);
+        renderHorizontalChipsAndFocus();
+      }
+    });
+
+    /* ==================== DELEGATED EVENTS FOR FOCUSED MODEL ==================== */
     function syncProductInsuranceUI(pIdx, mode) {
       const prod = activeProducts[pIdx];
       if (!prod) return;
@@ -2935,7 +3032,6 @@
       const i = parseFloat(prod.inputs.inv) || 0;
       const base = i > 0 ? i : m;
 
-      // Update Smart VAR badge inside Invoice box
       const varBadge = document.getElementById(`pvarbadge_${pIdx}`);
       const v = (i > m && m > 0) ? (i - m) : 0;
       if (varBadge) {
@@ -2992,11 +3088,11 @@
       if (gtlEl) gtlEl.value = String(gtl);
 
       computeProductSchemes(prod);
-      updateProductTableOnly(pIdx);
+      updateFocusedTableOnly();
       autoSaveSession();
     }
 
-    productsStack.addEventListener('input', (e) => {
+    focusedModelContainer.addEventListener('input', (e) => {
       const fieldEl = e.target.closest('[data-pfield]');
       if (!fieldEl) return;
       const pIdx = parseInt(fieldEl.dataset.pidx, 10);
@@ -3014,11 +3110,11 @@
       }
 
       computeProductSchemes(prod);
-      updateProductTableOnly(pIdx);
+      updateFocusedTableOnly();
       autoSaveSession();
     });
 
-    productsStack.addEventListener('change', (e) => {
+    focusedModelContainer.addEventListener('change', (e) => {
       const loanInp = e.target.closest('input[data-loan-inp]');
       if (loanInp) {
         const pIdx = parseInt(loanInp.dataset.pidx, 10);
@@ -3036,7 +3132,7 @@
           key: sortSel.value,
           dir: sortSel.value === 'currentTenure' ? 'desc' : 'asc'
         };
-        updateProductTableOnly(pIdx);
+        updateFocusedTableOnly();
         return;
       }
 
@@ -3048,37 +3144,12 @@
         if (!prod) return;
         prod.inputs[field] = fieldSel.value;
         computeProductSchemes(prod);
-        updateProductTableOnly(pIdx);
+        updateFocusedTableOnly();
         autoSaveSession();
       }
     });
 
-    productsStack.addEventListener('click', (e) => {
-      const remBtn = e.target.closest('button[data-action="remove-prod"]');
-      if (remBtn) {
-        e.stopPropagation();
-        const pIdx = parseInt(remBtn.dataset.pidx, 10);
-        activeProducts.splice(pIdx, 1);
-        renderProductsStack();
-        autoSaveSession();
-        return;
-      }
-
-      const header = e.target.closest('[data-action="toggle-collapse"]');
-      if (header && !e.target.closest('button')) {
-        const pIdx = parseInt(header.dataset.pidx, 10);
-        const prod = activeProducts[pIdx];
-        if (!prod) return;
-        prod.collapsed = !prod.collapsed;
-        const card = header.closest('.product-card');
-        if (card) {
-          card.classList.toggle('collapsed', prod.collapsed);
-          const arrow = card.querySelector('.toggle-arrow');
-          if (arrow) arrow.innerHTML = prod.collapsed ? '&#9654;' : '&#9660;';
-        }
-        return;
-      }
-
+    focusedModelContainer.addEventListener('click', (e) => {
       const th = e.target.closest('th[data-sort]');
       if (th) {
         const pIdx = parseInt(th.dataset.pidx, 10);
@@ -3091,10 +3162,9 @@
           prod.sortState.key = key;
           prod.sortState.dir = key === 'currentTenure' ? 'desc' : 'asc';
         }
-        const card = th.closest('.product-card');
-        const sel = card ? card.querySelector('select[data-action="sort-select"]') : null;
+        const sel = focusedModelContainer.querySelector('select[data-action="sort-select"]');
         if (sel && ['dp', 'emi', 'currentTenure', 'daily'].includes(key)) sel.value = key;
-        updateProductTableOnly(pIdx);
+        updateFocusedTableOnly();
         return;
       }
 
@@ -3115,13 +3185,13 @@
       } else if (action === 'toggle-all') {
         prod.showAll = !prod.showAll;
         btn.classList.toggle('active', prod.showAll);
-        updateProductTableOnly(pIdx);
+        updateFocusedTableOnly();
       } else if (action === 'single-quote') {
         generateQuoteImage([pIdx]);
       } else if (action === 'step-loan') {
         const dIdx = parseInt(btn.dataset.didx, 10);
         const delta = parseFloat(btn.dataset.step) || 0;
-        const inp = productsStack.querySelector(`input[data-loan-inp="${pIdx}_${dIdx}"]`);
+        const inp = focusedModelContainer.querySelector(`input[data-loan-inp="${pIdx}_${dIdx}"]`);
         const cur = parseFloat(inp ? inp.value : 0) || 0;
         handleProductLoanEdit(pIdx, dIdx, Math.max(0, cur + delta));
       } else if (action === 'toggle-hide') {
@@ -3130,7 +3200,7 @@
           prod.schemes[dIdx].hidden = !prod.schemes[dIdx].hidden;
           const isNowHidden = prod.schemes[dIdx].hidden;
           computeProductSchemes(prod);
-          updateProductTableOnly(pIdx);
+          updateFocusedTableOnly();
           autoSaveSession();
           showToast(isNowHidden ? 'Scheme hidden in place' : 'Scheme shown', isNowHidden ? '' : 'success');
         }
@@ -3155,7 +3225,7 @@
       }
     });
 
-    /* ==================== MANUAL SCHEME MODAL (PER MODEL) ==================== */
+    /* ==================== MANUAL SCHEME MODAL ==================== */
     function openManualSchemeModal(pIdx) {
       manualModalTargetPIdx = pIdx;
       manTenure.value = '';
@@ -3175,6 +3245,9 @@
 
     document.getElementById('closeManualModalBtn').addEventListener('click', closeManualModal);
     document.getElementById('cancelManualBtn').addEventListener('click', closeManualModal);
+    manualModal.addEventListener('click', (e) => {
+      if (e.target === manualModal) closeManualModal();
+    });
 
     document.getElementById('saveManualSchemeBtn').addEventListener('click', () => {
       const prod = activeProducts[manualModalTargetPIdx];
@@ -3188,7 +3261,7 @@
       const fixedEmi = parseFloat(manFixed.value) || 0;
 
       if (tenure <= 0 && fixedEmi <= 0) {
-        showToast('Enter Total Tenure or Fixed EMI', 'error');
+        showToast('Enter total tenure or fixed EMI', 'error');
         return;
       }
 
@@ -3207,13 +3280,13 @@
       });
 
       computeProductSchemes(prod);
-      updateProductTableOnly(manualModalTargetPIdx);
+      updateFocusedTableOnly();
       autoSaveSession();
       closeManualModal();
       showToast('Manual scheme added', 'success');
     });
 
-    /* ==================== MULTI-MODEL QUOTATION IMAGE GENERATOR ==================== */
+    /* ==================== QUOTATION IMAGE GENERATOR ==================== */
     function generateQuoteImage(indices) {
       const targetIndices = Array.isArray(indices) && indices.length > 0
         ? indices
@@ -3340,7 +3413,8 @@
     allQuoteBtn.addEventListener('click', () => generateQuoteImage());
     clearAllModelsBtn.addEventListener('click', () => {
       activeProducts = [];
-      renderProductsStack();
+      selectedProductIdx = 0;
+      renderHorizontalChipsAndFocus();
       currentSessionId = Date.now();
       showToast('Models cleared');
     });
@@ -3367,8 +3441,12 @@
       showToast('Quotation downloaded', 'success');
     });
 
+    const quoteModalEl = document.getElementById('quoteModal');
     document.getElementById('closeQuoteModalBtn').addEventListener('click', () => {
-      document.getElementById('quoteModal').classList.remove('show');
+      quoteModalEl.classList.remove('show');
+    });
+    quoteModalEl.addEventListener('click', (e) => {
+      if (e.target === quoteModalEl) quoteModalEl.classList.remove('show');
     });
 
     /* ==================== QUEUE: AUTO-SAVED ELIGIBILITY SESSIONS ==================== */
@@ -3398,8 +3476,7 @@
         manualLoans: p.manualLoans,
         sortState: p.sortState,
         showDetails: p.showDetails,
-        showAll: p.showAll,
-        collapsed: p.collapsed
+        showAll: p.showAll
       }));
 
       const snapshot = {
@@ -3430,7 +3507,9 @@
       ltvPercentEl.value = '';
       emiCappingEl.value = '';
       activeProducts = [];
-      renderProductsStack();
+      selectedProductIdx = 0;
+      updateEligPillSummary();
+      renderHorizontalChipsAndFocus();
       calcManualCalculator();
       showToast('Started new customer eligibility', 'success');
     });
@@ -3460,7 +3539,7 @@
       qList.innerHTML = filtered.map(s => {
         const e = s.eligibility || {};
         const isCurrent = s.id === currentSessionId && activeProducts.length > 0;
-        const limitTxt = e.limit ? `₹${Math.round(parseFloat(e.limit)).toLocaleString('en-IN')}` : 'No Limit';
+        const limitTxt = e.limit ? `₹${Math.round(parseFloat(e.limit)).toLocaleString('en-IN')}` : 'No limit';
         const ltvTxt = e.ltv ? `${e.ltv}%` : '100%';
         const capTxt = e.cap ? ` • Cap: ₹${Math.round(parseFloat(e.cap)).toLocaleString('en-IN')}` : '';
 
@@ -3507,16 +3586,17 @@
         ltvPercentEl.value = s.eligibility?.ltv || '';
         emiCappingEl.value = s.eligibility?.cap || '';
 
-        activeProducts = (s.products || []).map((p, i) => ({
+        activeProducts = (s.products || []).map(p => ({
           ...p,
           schemes: (p.schemes || []).map(sc => ({ ...sc })),
           inputs: { ...p.inputs },
           manualLoans: { ...(p.manualLoans || {}) },
           sortState: { ...(p.sortState || { key: 'dp', dir: 'asc' }) },
-          collapsed: i < (s.products.length - 1),
           calculated: []
         }));
+        selectedProductIdx = Math.max(0, activeProducts.length - 1);
 
+        updateEligPillSummary();
         recalcAllProducts(true);
         calcManualCalculator();
         setCalcMode('search');
@@ -3593,8 +3673,8 @@
             </div>
             <div class="q-meta">Dealer ID: ${escapeHtml(d.code)}</div>
             <div class="q-actions">
-              <button type="button" style="background:var(--success); color:#fff;" data-open-link="${escapeHtml(d.bitly)}">Open Link</button>
-              <button type="button" style="background:var(--primary); color:#fff;" data-copy-dealer="${escapeHtml(`${d.code} - ${fullName} - ${d.bitly}`)}">Copy Data</button>
+              <button type="button" style="background:var(--success); color:#fff;" data-open-link="${escapeHtml(d.bitly)}">Open link</button>
+              <button type="button" style="background:var(--primary); color:#fff;" data-copy-dealer="${escapeHtml(`${d.code} - ${fullName} - ${d.bitly}`)}">Copy data</button>
             </div>
           </div>
         `;
@@ -3604,7 +3684,7 @@
     dealerFavBtn.addEventListener('click', () => {
       showingFavDealers = !showingFavDealers;
       dealerFavBtn.classList.toggle('active', showingFavDealers);
-      dealerFavBtn.textContent = showingFavDealers ? 'Show All' : 'Favorites';
+      dealerFavBtn.textContent = showingFavDealers ? 'Show all' : 'Favorites';
       renderDealers();
     });
 
@@ -3664,6 +3744,7 @@
     }
 
     function onEligibilityChange(resetManualLoans) {
+      updateEligPillSummary();
       if (activeProducts.length === 0) {
         currentSessionId = Date.now();
       }
@@ -3711,6 +3792,7 @@
     document.getElementById('tabQueue').addEventListener('click', () => switchTab('queue'));
     document.getElementById('tabTools').addEventListener('click', () => switchTab('tools'));
 
+    updateEligPillSummary();
     mcSyncCategoryAndSlabs('RESET');
     renderQueueSessions();
     initData();
