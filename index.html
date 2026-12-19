@@ -361,7 +361,7 @@
 
     .results-list {
       margin-top: 8px;
-      max-height: 260px;
+      max-height: 290px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 11px;
@@ -394,7 +394,45 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Horizontal Model Chips Bar (Layout 2) */
+    /* Quick Add Custom / Temporary Model Banner in Search Results */
+    .quick-add-box {
+      padding: 10px 12px;
+      background: #f0fdf4;
+      border-top: 1px solid #bbf7d0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .quick-add-box.only-item {
+      border-top: none;
+    }
+    .quick-add-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #065f46;
+      word-break: break-word;
+    }
+    .quick-add-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .quick-add-btn {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: var(--success);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 8px;
+    }
+    .quick-add-btn.secondary {
+      background: #0f766e;
+    }
+
+    /* Horizontal Model Chips Bar */
     .chips-bar-wrap {
       display: flex;
       align-items: center;
@@ -1033,7 +1071,7 @@
               type="text"
               id="modelSearch"
               class="search-input"
-              placeholder="Search model, brand, or category..."
+              placeholder="Search or type new model name..."
               autocomplete="off"
               disabled
             />
@@ -1469,6 +1507,7 @@
 
     // Manual Scheme Modal DOM
     const manualModal = document.getElementById('manualModal');
+    const manualModalTitle = document.getElementById('manualModalTitle');
     const manTenure = document.getElementById('manTenure');
     const manAdv = document.getElementById('manAdv');
     const manDbd = document.getElementById('manDbd');
@@ -1993,7 +2032,7 @@
       };
 
       const existingIdx = activeProducts.findIndex(p =>
-        p.brand === 'MANUAL' && p.model === r.label && Number(p.inputs.inv || 0) === Number(r.inv || 0)
+        (p.brand === 'MANUAL' || p.brand === 'CUSTOM') && p.model === r.label && Number(p.inputs.inv || 0) === Number(r.inv || 0)
       );
 
       if (existingIdx !== -1) {
@@ -2373,12 +2412,14 @@
       } catch (e) {
         console.error(e);
         setStatus('Error', 'error');
+        modelSearch.disabled = false;
       }
     }
 
-    /* ==================== MODEL SEARCH ==================== */
+    /* ==================== MODEL SEARCH + TEMPORARY CUSTOM MODEL ADD ==================== */
     function renderSearchResults(query) {
-      const q = query.trim().toLowerCase();
+      const rawTrim = query.trim();
+      const q = rawTrim.toLowerCase();
       if (!q) {
         resultsList.classList.remove('show');
         resultsList.innerHTML = '';
@@ -2407,10 +2448,9 @@
       if (matches.length < 30) scanList(appData.nonTieup);
 
       resultsList.innerHTML = '';
-      if (!matches.length) {
-        resultsList.innerHTML = '<div class="empty-msg">No matching models found</div>';
-      } else {
-        const frag = document.createDocumentFragment();
+      const frag = document.createDocumentFragment();
+
+      if (matches.length > 0) {
         matches.forEach(item => {
           const div = document.createElement('div');
           div.className = 'result-item';
@@ -2423,15 +2463,43 @@
               <span>MRP: ${mrpTxt}</span>
             </div>
           `;
-          div.addEventListener('click', () => addProductToActiveList(item));
+          div.addEventListener('click', () => addProductToActiveList(item, false));
           frag.appendChild(div);
         });
-        resultsList.appendChild(frag);
       }
+
+      // Always offer quick-add as temporary custom model when typing
+      const customUpper = rawTrim.toUpperCase();
+      const quickBox = document.createElement('div');
+      quickBox.className = 'quick-add-box' + (matches.length === 0 ? ' only-item' : '');
+      quickBox.innerHTML = `
+        <div class="quick-add-title">+ Add "${escapeHtml(customUpper)}" as temporary model</div>
+        <div class="quick-add-btns">
+          <button type="button" class="quick-add-btn" data-qcat="PHONE(WEB-MOBILE)">+ Phone / Watch</button>
+          <button type="button" class="quick-add-btn secondary" data-qcat="OTHER">+ Other appliance</button>
+        </div>
+      `;
+
+      quickBox.querySelectorAll('button[data-qcat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const chosenCat = btn.dataset.qcat;
+          addProductToActiveList({
+            brand: 'CUSTOM',
+            model: customUpper,
+            category: chosenCat,
+            mrp: 0,
+            isNonTieup: false,
+            schemes: []
+          }, true);
+        });
+      });
+
+      frag.appendChild(quickBox);
+      resultsList.appendChild(frag);
       resultsList.classList.add('show');
     }
 
-    function addProductToActiveList(item) {
+    function addProductToActiveList(item, autoOpenManualScheme = false) {
       const baseMrp = item.mrp > 0 ? item.mrp : '';
       const mrpNum = parseFloat(baseMrp) || 0;
 
@@ -2472,6 +2540,10 @@
 
       recalcAllProducts(true);
       autoSaveSession();
+
+      if (autoOpenManualScheme) {
+        openManualSchemeModal(selectedProductIdx);
+      }
     }
 
     /* ==================== MULTI-MODEL CALCULATION ENGINE ==================== */
@@ -2696,7 +2768,7 @@
 
     function getProductDisplayTitle(prod) {
       if (prod.isNonTieup) return `NON TIEUP - ${prod.model}`;
-      if (prod.brand === 'MANUAL' || !prod.brand) return prod.model;
+      if (prod.brand === 'MANUAL' || prod.brand === 'CUSTOM' || !prod.brand) return prod.model;
       return `${prod.brand} - ${prod.model}`;
     }
 
@@ -2709,7 +2781,7 @@
       }
     }
 
-    /* ==================== 2. HORIZONTAL MODEL CHIPS + FULL-SCREEN FOCUS VIEW ==================== */
+    /* ==================== HORIZONTAL MODEL CHIPS + FULL-SCREEN FOCUS VIEW ==================== */
     function renderHorizontalChipsAndFocus() {
       if (activeProducts.length === 0) {
         chipsBarWrap.classList.add('hidden');
@@ -2736,7 +2808,6 @@
         `;
       }).join('');
 
-      // Scroll active chip into view smoothly
       const activeChip = modelChipsScroll.querySelector('.model-chip.active');
       if (activeChip) {
         activeChip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
@@ -2919,7 +2990,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="${totalCols}" class="empty-msg">
-              No eligible schemes. Tap "+ Manual" or "Show all" to inspect.
+              No eligible schemes yet. Tap "+ Manual" to add scheme or "Show all" to inspect.
             </td>
           </tr>
         `;
@@ -3228,6 +3299,8 @@
     /* ==================== MANUAL SCHEME MODAL ==================== */
     function openManualSchemeModal(pIdx) {
       manualModalTargetPIdx = pIdx;
+      const prod = activeProducts[pIdx];
+      manualModalTitle.textContent = prod ? `Add scheme • ${prod.model}` : 'Add manual scheme';
       manTenure.value = '';
       manAdv.value = '';
       manDbd.value = '';
