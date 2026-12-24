@@ -6,6 +6,8 @@
   <title>EMI Calculator</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -659,6 +661,17 @@
       padding: 0 14px;
       cursor: pointer;
     }
+    .btn-danger-solid {
+      background: var(--danger);
+      border: none;
+      color: #ffffff;
+      height: 44px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 0 14px;
+      cursor: pointer;
+    }
     .btn-secondary {
       background: #e2e8f0;
       border: none;
@@ -860,6 +873,213 @@
     .copy-btn { background: var(--primary); color: #ffffff; }
     .hide-btn { background: var(--danger-bg); color: var(--danger); }
     .show-btn { background: var(--success); color: #ffffff; }
+
+    /* Brand Chart Controls: Category Pills, MRP Sort, Sticky OK */
+    .brand-cat-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 7px;
+      scrollbar-width: none;
+    }
+    .brand-cat-pills::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cat-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .brand-tools-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .brand-sel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+    }
+    .brand-sel-count {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+    .brand-sel-btns {
+      display: flex;
+      gap: 5px;
+    }
+
+    .brand-checklist {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      background: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .brand-pick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      transition: background-color 0.15s;
+    }
+    .brand-pick-row:last-child { border-bottom: none; }
+    .brand-pick-row.checked { background: #f8fafc; }
+    .brand-pick-row.unchecked { opacity: 0.62; }
+
+    .brand-pick-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+      user-select: none;
+    }
+    .brand-model-chk {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .brand-pick-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .brand-pick-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.25;
+    }
+    .brand-pick-colors {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .brand-pick-cat {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .brand-pick-inv {
+      width: 108px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 7px;
+      height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand-pick-inv:focus-within {
+      border-color: var(--primary);
+    }
+    .brand-pick-inv span {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1;
+      margin-bottom: 1px;
+    }
+    .brand-pick-inv input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    /* Sticky OK Button Wrap */
+    .brand-sticky-ok-wrap {
+      position: sticky;
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      z-index: 45;
+      padding: 6px 0 2px;
+      background: linear-gradient(to top, #ffffff 78%, rgba(255, 255, 255, 0));
+    }
+
+    .brand-ok-btn {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 11px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+    }
+
+    .brand-model-block {
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .brand-model-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-model-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      word-break: break-word;
+    }
+    .brand-model-subcolors {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 2px;
+    }
 
     /* Queue & Dealer Cards */
     .list-stack {
@@ -1260,8 +1480,70 @@
       </section>
     </div>
 
-    <!-- ==================== VIEW 3: TOOLS (DEALER SEARCH) ==================== -->
+    <!-- ==================== VIEW 3: TOOLS (BRAND CHART + DEALER SEARCH) ==================== -->
     <div id="viewTools" class="view-section">
+      <!-- Brand Schemes Chart for Dealer (Auto-Merged Color Variants, Fixed NEW Customer Type) -->
+      <section class="card">
+        <div class="card-header-row">
+          <div class="section-label">Brand schemes chart (All models)</div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" id="brandEditModelsBtn" class="btn-sm hidden" style="height:26px; padding:0 8px; font-size:11px;">Edit models</button>
+            <span class="tag tag-info" id="brandCustTag">NEW</span>
+          </div>
+        </div>
+
+        <div class="compact-row-2" style="margin-bottom: 8px;">
+          <div class="in-field">
+            <div class="in-field-top"><label for="brandSelect">Select brand</label></div>
+            <select id="brandSelect">
+              <option value="">-- Choose Brand --</option>
+            </select>
+          </div>
+          <div class="in-field">
+            <div class="in-field-top"><label for="brandModelFilter">Filter model</label></div>
+            <input type="text" id="brandModelFilter" placeholder="e.g. A55 or S24" />
+          </div>
+        </div>
+
+        <!-- Category Filter Pills (shown when brand has categories) -->
+        <div id="brandCatPills" class="brand-cat-pills hidden"></div>
+
+        <!-- MRP Sort Control -->
+        <div id="brandToolsStrip" class="brand-tools-strip hidden">
+          <button type="button" id="brandMrpSortBtn" class="btn-sm" style="height:30px; font-size:11.5px;">MRP: Low → High</button>
+        </div>
+
+        <!-- Step 1: Compact Model Checklist + Invoice Input + Sticky Bottom OK Button -->
+        <div id="brandSelectStep">
+          <div id="brandSelBar" class="brand-sel-bar hidden">
+            <div id="brandSelCount" class="brand-sel-count">Selected: 0 / 0</div>
+            <div class="brand-sel-btns">
+              <button type="button" id="brandSelectAllBtn" class="btn-sm active" style="height:28px; padding:0 8px; font-size:11px;">Select all</button>
+              <button type="button" id="brandUnselectAllBtn" class="btn-sm danger-soft" style="height:28px; padding:0 8px; font-size:11px;">Unselect all</button>
+            </div>
+          </div>
+
+          <div id="brandChecklistContainer">
+            <div class="empty-msg">Select a brand above to choose models and set invoice amounts.</div>
+          </div>
+
+          <div id="brandStickyOkWrap" class="brand-sticky-ok-wrap hidden">
+            <button type="button" id="brandConfirmOkBtn" class="brand-ok-btn">OK — Show Schemes</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Schemes Tables + A4 PDF / Excel Export (Shown after clicking OK) -->
+        <div id="brandTableStep" class="hidden">
+          <div class="grid-2" style="margin-bottom: 9px;">
+            <button type="button" id="exportBrandPdfBtn" class="btn-danger-solid" style="height:38px; font-size:13px;">Export PDF (A4)</button>
+            <button type="button" id="exportBrandExcelBtn" class="btn-success" style="height:38px; font-size:13px;">Download Excel (.xlsx)</button>
+          </div>
+
+          <div id="brandModelsContainer" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- Dealer Search -->
       <section class="card">
         <div class="card-header-row">
           <div class="section-label">Dealer search</div>
@@ -1277,7 +1559,7 @@
     </div>
 
     <footer class="app-footer">
-      Persistent Portal &bull; EMI Calculator crafted by The_Lakshya
+      Persistent Portal &bull; EMI Calculator crafted by lakshya
     </footer>
   </main>
 
@@ -1416,6 +1698,8 @@
       'W/O CARD': 320
     };
 
+    const COLOR_WORDS_REGEX = /\b(BLACK|BLUE|GOLD|GOLDEN|GREEN|SILVER|WHITE|GREY|GRAY|RED|PURPLE|PINK|ORANGE|YELLOW|TITANIUM|GRAPHITE|MIDNIGHT|STARLIGHT|OBSIDIAN|EMERALD|MINT|VIOLET|LAVENDER|BRONZE|COPPER|CREAM|BEIGE|IVORY|CORAL|TEAL|CYAN|INDIGO|ROSE|CHAMPAGNE|SUNSET|OCEAN|FOREST|GLACIER|PEARL|MYSTIC|COSMIC|STELLAR|PHANTOM|AWESOME|ICE|FROST|MARBLE|MATTE|GLOSSY|CRYSTAL|DIAMOND|NEBULA|AURORA|SHADOW|DARK|LIGHT|DEEP|SKY|AQUA|MIST|MOONLIGHT|SUNLIGHT|LOTUS|JADE|ONYX|RUBY|SAPPHIRE|AMBER|COBALT|CHARCOAL|SLATE|NAVY|LIME|TURQUOISE|MAGENTA|CRIMSON|BURGUNDY|PLATINUM|STEEL|CHROME|SAND|DESERT|METALLIC|VEGAN|LEATHER|SILK|VELVET|STARRY|TWILIGHT|BLOSSOM|BREEZE|WAVE|SPARKLE|GLOW|SHIMMER|BORA|GRAPHENE|SAGE|OLIVE|PINE|CHERRY|PEACH|BERRY|PLUM|LILAC|MOCHA|ESPRESSO|CARAMEL|BROWN|MAROON|BLK|BLU|GLD|GRN|SLV|WHT|GRY|PRPL|TITAN)\b/gi;
+
     let appData = {
       models: [],
       nonTieup: [],
@@ -1438,6 +1722,13 @@
     let lastQuoteCanvas = null;
     let lastManualResult = null;
     let showingFavDealers = false;
+    let saveSessionTimer = null;
+
+    // Brand Chart State (Always fixed to NEW customer type, auto-merges identical color variants)
+    let brandCustomOverrides = {};
+    let brandViewStep = 'select'; // 'select' | 'table'
+    let brandCategoryFilter = 'ALL';
+    let brandMrpSortDir = 'asc'; // 'asc' (Low -> High) by default, toggleable to 'desc'
 
     // DOM References
     const statusPill = document.getElementById('statusPill');
@@ -1521,12 +1812,33 @@
     const qList = document.getElementById('qList');
     const clearQueueAllBtn = document.getElementById('clearQueueAllBtn');
 
+    // Brand Chart DOM
+    const brandSelect = document.getElementById('brandSelect');
+    const brandModelFilter = document.getElementById('brandModelFilter');
+    const brandCustTag = document.getElementById('brandCustTag');
+    const brandEditModelsBtn = document.getElementById('brandEditModelsBtn');
+    const brandCatPills = document.getElementById('brandCatPills');
+    const brandToolsStrip = document.getElementById('brandToolsStrip');
+    const brandMrpSortBtn = document.getElementById('brandMrpSortBtn');
+    const brandSelectStep = document.getElementById('brandSelectStep');
+    const brandSelBar = document.getElementById('brandSelBar');
+    const brandSelCount = document.getElementById('brandSelCount');
+    const brandSelectAllBtn = document.getElementById('brandSelectAllBtn');
+    const brandUnselectAllBtn = document.getElementById('brandUnselectAllBtn');
+    const brandChecklistContainer = document.getElementById('brandChecklistContainer');
+    const brandStickyOkWrap = document.getElementById('brandStickyOkWrap');
+    const brandConfirmOkBtn = document.getElementById('brandConfirmOkBtn');
+    const brandTableStep = document.getElementById('brandTableStep');
+    const brandModelsContainer = document.getElementById('brandModelsContainer');
+    const exportBrandPdfBtn = document.getElementById('exportBrandPdfBtn');
+    const exportBrandExcelBtn = document.getElementById('exportBrandExcelBtn');
+
     const toastEl = document.getElementById('toastEl');
     let toastTimer = null;
 
-    // Tap anywhere inside an .in-field box to focus its input/select
+    // Tap anywhere inside an .in-field or .brand-pick-inv box to focus its input/select
     document.addEventListener('click', (e) => {
-      const box = e.target.closest('.in-field');
+      const box = e.target.closest('.in-field, .brand-pick-inv');
       if (!box) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       const ctrl = box.querySelector('input, select');
@@ -1559,6 +1871,9 @@
       const limitVal = parseFloat(approvedLimitEl.value) || 0;
       const ltvVal = parseFloat(ltvPercentEl.value) || 0;
       const capVal = parseFloat(emiCappingEl.value) || 0;
+
+      // Brand chart always stays fixed to NEW
+      if (brandCustTag) brandCustTag.textContent = 'NEW';
 
       const parts = [
         type,
@@ -2073,7 +2388,7 @@
       }
 
       recalcAllProducts(true);
-      autoSaveSession();
+      autoSaveSession(true);
     });
 
     /* ==================== DATE PARSING & EXPIRY ==================== */
@@ -2367,6 +2682,7 @@
 
     function onDataReady() {
       modelSearch.disabled = false;
+      populateBrandSelect();
       if (activeProducts.length > 0) recalcAllProducts(true);
     }
 
@@ -2415,6 +2731,725 @@
         modelSearch.disabled = false;
       }
     }
+
+    /* ==================== BRAND SCHEMES CHART (AUTO-MERGE IDENTICAL COLORS & SAMSUNG SKU CODES, FIXED TO NEW) ==================== */
+    function stripColorFromModelName(name) {
+      if (!name) return '';
+      const raw = String(name).trim().toUpperCase();
+
+      // Samsung SKU pattern: e.g. SM-A556EZKINS -> SM-A556E (strips 2-letter color code + INS)
+      const smMatch = raw.match(/^(SM-[A-Z0-9]{4,5})([A-Z]{2}INS)\b(.*)$/);
+      if (smMatch) {
+        const base = (smMatch[1] + (smMatch[3] || '')).replace(/\s+/g, ' ').trim();
+        if (base.length >= 4) return base;
+      }
+
+      // Generic Samsung/SKU suffix ending with 2 color letters + INS (e.g. A556EZKINS -> A556E)
+      const insMatch = raw.match(/^([A-Z0-9-]{5,}?[0-9][A-Z]?)([A-Z]{2}INS)$/);
+      if (insMatch && insMatch[1].length >= 4) {
+        return insMatch[1];
+      }
+
+      // Standard color words removal (e.g. BLUE, TITANIUM GREY, etc.)
+      let cleaned = raw
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(COLOR_WORDS_REGEX, ' ')
+        .replace(/[-_,/+]+$/g, ' ')
+        .replace(/^[-_,/+]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned.length >= 2 ? cleaned : raw;
+    }
+
+    function extractVariantColorsLabel(baseName, variantNames) {
+      if (!variantNames || variantNames.length <= 1) return '';
+      const baseClean = baseName.toUpperCase().trim();
+      const baseTokens = new Set(baseClean.split(/[\s\-_,/+()]+/).filter(Boolean));
+      const colors = [];
+
+      variantNames.forEach(v => {
+        const vUp = String(v).toUpperCase().trim();
+        let label = '';
+
+        // If variant starts directly with base SKU (e.g. SM-A556E + ZKINS), extract the suffix code directly
+        if (vUp.startsWith(baseClean) && vUp.length > baseClean.length) {
+          label = vUp.slice(baseClean.length).replace(/^[\s\-_,/+()]+|[\s\-_,/+()]+$/g, '').trim();
+        } else {
+          const diffTokens = vUp
+            .split(/[\s\-_,/+()]+/)
+            .filter(tok => tok && !baseTokens.has(tok));
+          label = diffTokens.join(' ').trim();
+        }
+
+        if (label && !colors.includes(label)) colors.push(label);
+      });
+      return colors.join(' / ');
+    }
+
+    function getSchemesSignature(schemes) {
+      return (schemes || [])
+        .filter(s => !isExpiryStrExpired(s.expiryDateStr))
+        .map(s => `${s.tenure}/${s.advEmi}/${s.dbd}/${s.pf}/${s.roi}/${s.fixedEmi}`)
+        .sort()
+        .join('|');
+    }
+
+    function populateBrandSelect() {
+      const currentVal = brandSelect.value;
+      const brandsSet = new Set();
+      appData.models.forEach(m => {
+        if (m.brand) brandsSet.add(m.brand.trim().toUpperCase());
+      });
+      const sortedBrands = Array.from(brandsSet).sort();
+
+      brandSelect.innerHTML = '<option value="">-- Choose Brand --</option>';
+      sortedBrands.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        brandSelect.appendChild(opt);
+      });
+      if (currentVal && sortedBrands.includes(currentVal)) {
+        brandSelect.value = currentVal;
+      }
+    }
+
+    function renderBrandCategoryPills() {
+      const selectedBrand = brandSelect.value;
+      if (!selectedBrand) {
+        brandCatPills.classList.add('hidden');
+        brandToolsStrip.classList.add('hidden');
+        return;
+      }
+
+      const cats = new Set();
+      appData.models.forEach(m => {
+        if (m.brand === selectedBrand && m.category) cats.add(m.category);
+      });
+      const catList = Array.from(cats).sort();
+
+      brandToolsStrip.classList.remove('hidden');
+
+      if (catList.length <= 1) {
+        brandCategoryFilter = 'ALL';
+        brandCatPills.classList.add('hidden');
+        return;
+      }
+
+      if (brandCategoryFilter !== 'ALL' && !catList.includes(brandCategoryFilter)) {
+        brandCategoryFilter = 'ALL';
+      }
+
+      brandCatPills.classList.remove('hidden');
+      const allCats = ['ALL', ...catList];
+      brandCatPills.innerHTML = allCats.map(c => {
+        const label = c === 'ALL' ? 'All categories' : (c === 'PHONE(WEB-MOBILE)' ? 'PHONE' : c);
+        return `<button type="button" class="cat-pill ${brandCategoryFilter === c ? 'active' : ''}" data-bcat="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
+      }).join('');
+    }
+
+    function getPreparedBrandModels() {
+      const selectedBrand = brandSelect.value;
+      if (!selectedBrand) return [];
+      const filterQ = brandModelFilter.value.trim().toLowerCase();
+
+      let rawModels = appData.models.filter(m => m.brand === selectedBrand);
+      if (brandCategoryFilter !== 'ALL') {
+        rawModels = rawModels.filter(m => m.category === brandCategoryFilter);
+      }
+
+      // Always auto-merge color/SKU variants that share exact same base model, category, MRP, and schemes
+      const groupMap = new Map();
+      rawModels.forEach(m => {
+        const baseName = stripColorFromModelName(m.model);
+        const sig = getSchemesSignature(m.schemes);
+        const gKey = `AUTO||${m.brand}||${m.category}||${Math.round(m.mrp || 0)}||${baseName}||${sig}`;
+        if (!groupMap.has(gKey)) {
+          groupMap.set(gKey, {
+            bKey: gKey,
+            brand: m.brand,
+            model: baseName,
+            category: m.category,
+            mrp: m.mrp || 0,
+            schemes: m.schemes || [],
+            variantNames: [m.model]
+          });
+        } else {
+          const g = groupMap.get(gKey);
+          if (!g.variantNames.includes(m.model)) {
+            g.variantNames.push(m.model);
+          }
+        }
+      });
+
+      let prepared = Array.from(groupMap.values()).map(g => {
+        // If only 1 variant matched (e.g., a specific color code has unique MRP or schemes), keep its full original code
+        if (g.variantNames.length === 1) {
+          g.model = g.variantNames[0];
+          g.colorsText = '';
+        } else {
+          g.colorsText = extractVariantColorsLabel(g.model, g.variantNames);
+        }
+        return g;
+      });
+
+      if (filterQ) {
+        prepared = prepared.filter(item =>
+          item.model.toLowerCase().includes(filterQ) ||
+          item.category.toLowerCase().includes(filterQ) ||
+          item.variantNames.some(v => v.toLowerCase().includes(filterQ))
+        );
+      }
+
+      // MRP Price Sort by default (Low -> High or High -> Low)
+      prepared.sort((a, b) => {
+        const ma = parseFloat(a.mrp) || 0;
+        const mb = parseFloat(b.mrp) || 0;
+        if (brandMrpSortDir === 'asc') {
+          const va = ma > 0 ? ma : 99999999;
+          const vb = mb > 0 ? mb : 99999999;
+          if (va !== vb) return va - vb;
+        } else {
+          if (ma !== mb) return mb - ma;
+        }
+        return a.model.localeCompare(b.model);
+      });
+
+      return prepared;
+    }
+
+    function isBrandModelChecked(key) {
+      const ov = brandCustomOverrides[key];
+      return ov && ov.checked !== undefined ? Boolean(ov.checked) : true;
+    }
+
+    function updateBrandSelectionSummary(modelsList) {
+      const list = modelsList || getPreparedBrandModels();
+      if (!list.length) {
+        brandSelBar.classList.add('hidden');
+        brandStickyOkWrap.classList.add('hidden');
+        return;
+      }
+      const checkedCount = list.filter(m => isBrandModelChecked(m.bKey)).length;
+      brandSelBar.classList.remove('hidden');
+      brandSelCount.textContent = `Selected: ${checkedCount} / ${list.length}`;
+
+      brandStickyOkWrap.classList.remove('hidden');
+      brandConfirmOkBtn.textContent = checkedCount > 0
+        ? `OK — Show Schemes (${checkedCount} ${checkedCount === 1 ? 'Model' : 'Models'})`
+        : 'Select at least 1 model';
+      brandConfirmOkBtn.disabled = checkedCount === 0;
+      brandConfirmOkBtn.style.opacity = checkedCount === 0 ? '0.55' : '1';
+    }
+
+    function setBrandStep(step) {
+      brandViewStep = step;
+      renderBrandCategoryPills();
+      if (step === 'select') {
+        brandSelectStep.classList.remove('hidden');
+        brandTableStep.classList.add('hidden');
+        brandEditModelsBtn.classList.add('hidden');
+        renderBrandChecklist();
+      } else {
+        brandSelectStep.classList.add('hidden');
+        brandTableStep.classList.remove('hidden');
+        brandEditModelsBtn.classList.remove('hidden');
+        renderBrandTablesView();
+      }
+    }
+
+    function renderBrandChecklist() {
+      const selectedBrand = brandSelect.value;
+      if (!selectedBrand) {
+        brandSelBar.classList.add('hidden');
+        brandStickyOkWrap.classList.add('hidden');
+        brandChecklistContainer.innerHTML = '<div class="empty-msg">Select a brand above to choose models and set invoice amounts.</div>';
+        return;
+      }
+
+      const models = getPreparedBrandModels();
+      if (!models.length) {
+        brandSelBar.classList.add('hidden');
+        brandStickyOkWrap.classList.add('hidden');
+        brandChecklistContainer.innerHTML = '<div class="empty-msg">No models found for this filter.</div>';
+        return;
+      }
+
+      updateBrandSelectionSummary(models);
+
+      const listDiv = document.createElement('div');
+      listDiv.className = 'brand-checklist';
+
+      listDiv.innerHTML = models.map(m => {
+        const key = m.bKey;
+        const ov = brandCustomOverrides[key] || {};
+        const isChecked = isBrandModelChecked(key);
+        const invVal = ov.inv !== undefined ? ov.inv : (m.mrp > 0 ? m.mrp : '');
+        const colorsLine = m.colorsText ? `<div class="brand-pick-colors">Codes: ${escapeHtml(m.colorsText)}</div>` : '';
+
+        return `
+          <div class="brand-pick-row ${isChecked ? 'checked' : 'unchecked'}">
+            <label class="brand-pick-left">
+              <input type="checkbox" class="brand-model-chk" data-bchk="${escapeHtml(key)}" ${isChecked ? 'checked' : ''} />
+              <div class="brand-pick-info">
+                <div class="brand-pick-name">${escapeHtml(m.model)}</div>
+                ${colorsLine}
+                <div class="brand-pick-cat">${escapeHtml(m.category)} &bull; ${(m.schemes || []).length} schemes</div>
+              </div>
+            </label>
+            <div class="brand-pick-inv">
+              <span>Invoice (₹)</span>
+              <input type="number" inputmode="numeric" placeholder="0" value="${escapeHtml(invVal)}" data-bkey="${escapeHtml(key)}" data-bfield="inv" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      brandChecklistContainer.innerHTML = '';
+      brandChecklistContainer.appendChild(listDiv);
+    }
+
+    function computeBrandModelRows(modelObj) {
+      const key = modelObj.bKey;
+      const ov = brandCustomOverrides[key] || {};
+      const inv = ov.inv !== undefined ? (parseFloat(ov.inv) || 0) : (parseFloat(modelObj.mrp) || 0);
+      const hasCustomLoan = ov.loan !== undefined && ov.loan !== '';
+      const customLoan = hasCustomLoan ? (parseFloat(ov.loan) || 0) : 0;
+
+      // Brand Chart is strictly fixed to NEW customer type (₹850)
+      const fee = CUSTOMER_TYPE_CHARGES['NEW'];
+      const gtl = getGtlSlabValue(hasCustomLoan && customLoan > 0 ? customLoan : inv);
+
+      const rows = [];
+      (modelObj.schemes || []).forEach(s => {
+        if (isExpiryStrExpired(s.expiryDateStr)) return;
+
+        const isFixed = s.fixedEmi > 0;
+        const dbdRate = (s.dbd * 1.18) / 100;
+        const roiRate = s.roi / 1200;
+        const roiRateDP = roiRate * s.advEmi;
+
+        let currentTenure = s.tenure;
+        let loan = 0;
+
+        if (isFixed) {
+          if (hasCustomLoan && customLoan > 0) {
+            currentTenure = Math.floor(customLoan / s.fixedEmi) || 1;
+            loan = currentTenure * s.fixedEmi;
+          } else if (inv > 0) {
+            currentTenure = Math.floor(inv / s.fixedEmi) || 1;
+            loan = currentTenure * s.fixedEmi;
+          } else {
+            currentTenure = s.tenure || 1;
+            loan = currentTenure * s.fixedEmi;
+          }
+        } else {
+          if (hasCustomLoan && customLoan > 0) {
+            loan = inv > 0 ? Math.min(inv, customLoan) : customLoan;
+          } else {
+            loan = inv > 0 ? inv : 0;
+          }
+        }
+
+        const inst = Math.max(1, currentTenure - s.advEmi);
+        let baseEmi = isFixed ? s.fixedEmi : (loan / (currentTenure || 1));
+        if (!isFixed && baseEmi > 0 && baseEmi < 900) baseEmi = 900;
+
+        const emi = baseEmi + (gtl / inst) + (loan * roiRate);
+        const dpExact = inv - loan + (baseEmi * s.advEmi) + (loan * dbdRate) + s.pf + fee + (loan * roiRateDP);
+        const dp = dpExact > 0 ? Math.ceil(dpExact / 10) * 10 : 0;
+        const daily = emi / 30;
+        const schemeLtv = currentTenure > 0 ? ((currentTenure - s.advEmi) / currentTenure) * 100 : 0;
+        const minLimitReq = Math.ceil(baseEmi * inst);
+
+        rows.push({
+          ta: `${currentTenure}/${s.advEmi}`,
+          schemeLtv: Math.round(schemeLtv),
+          minLimitReq,
+          loan,
+          dp,
+          emi: Math.round(emi),
+          inst,
+          daily: Math.round(daily),
+          dbd: s.dbd,
+          pf: s.pf,
+          roi: s.roi,
+          isFixed
+        });
+      });
+
+      rows.sort((a, b) => a.dp - b.dp);
+      return { inv, hasCustomLoan, customLoan, rows };
+    }
+
+    function renderBrandTablesView() {
+      const models = getPreparedBrandModels().filter(m => isBrandModelChecked(m.bKey));
+      if (!models.length) {
+        setBrandStep('select');
+        return;
+      }
+
+      brandModelsContainer.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      models.forEach((m, idx) => {
+        const key = m.bKey;
+        const ov = brandCustomOverrides[key] || {};
+        const invVal = ov.inv !== undefined ? ov.inv : (m.mrp > 0 ? m.mrp : '');
+        const loanVal = ov.loan !== undefined ? ov.loan : '';
+        const colorsSub = m.colorsText ? `<div class="brand-model-subcolors">Codes: ${escapeHtml(m.colorsText)}</div>` : '';
+
+        const block = document.createElement('div');
+        block.className = 'brand-model-block';
+        block.innerHTML = `
+          <div class="brand-model-head">
+            <div style="min-width:0;">
+              <div class="brand-model-name">${escapeHtml(m.model)}</div>
+              ${colorsSub}
+            </div>
+            <span class="q-meta" style="flex-shrink:0;">${escapeHtml(m.category)}</span>
+          </div>
+
+          <div class="compact-row-2" style="margin-bottom:0;">
+            <div class="in-field" style="height:44px;">
+              <div class="in-field-top"><label>Invoice (₹)</label></div>
+              <input type="number" inputmode="numeric" placeholder="0" value="${escapeHtml(invVal)}" data-bkey="${escapeHtml(key)}" data-bfield="inv" data-bidx="${idx}" />
+            </div>
+            <div class="in-field" style="height:44px;">
+              <div class="in-field-top"><label>Loan (₹)</label></div>
+              <input type="number" inputmode="numeric" placeholder="Auto (=Invoice)" value="${escapeHtml(loanVal)}" data-bkey="${escapeHtml(key)}" data-bfield="loan" data-bidx="${idx}" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="schemes-table" id="btable_${idx}">
+              <thead>
+                <tr>
+                  <th>T/A</th>
+                  <th>Scheme LTV</th>
+                  <th>Min Limit Req</th>
+                  <th>Net DP</th>
+                  <th>EMI</th>
+                  <th>M</th>
+                  <th>Daily</th>
+                  <th>Loan</th>
+                </tr>
+              </thead>
+              <tbody id="btbody_${idx}"></tbody>
+            </table>
+          </div>
+        `;
+        frag.appendChild(block);
+        fillBrandModelTbody(block.querySelector(`#btbody_${idx}`), m);
+      });
+
+      brandModelsContainer.appendChild(frag);
+    }
+
+    function fillBrandModelTbody(tbody, modelObj) {
+      if (!tbody) return;
+      const { rows } = computeBrandModelRows(modelObj);
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-msg">No active schemes</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><div class="ta-main">${r.ta}</div></td>
+          <td class="cell-primary">${r.schemeLtv}%</td>
+          <td class="cell-danger">₹${r.minLimitReq.toLocaleString('en-IN')}</td>
+          <td class="cell-dp">₹${r.dp.toLocaleString('en-IN')}</td>
+          <td class="cell-emi">₹${r.emi.toLocaleString('en-IN')}</td>
+          <td class="cell-m">${r.inst}</td>
+          <td class="cell-daily">₹${r.daily.toLocaleString('en-IN')}</td>
+          <td>₹${Math.floor(r.loan).toLocaleString('en-IN')}</td>
+        </tr>
+      `).join('');
+    }
+
+    brandSelect.addEventListener('change', () => {
+      brandCategoryFilter = 'ALL';
+      setBrandStep('select');
+    });
+
+    brandModelFilter.addEventListener('input', () => {
+      if (brandViewStep === 'select') renderBrandChecklist();
+      else renderBrandTablesView();
+    });
+
+    brandCatPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-bcat]');
+      if (!btn) return;
+      brandCategoryFilter = btn.dataset.bcat;
+      renderBrandCategoryPills();
+      if (brandViewStep === 'select') renderBrandChecklist();
+      else renderBrandTablesView();
+    });
+
+    brandMrpSortBtn.addEventListener('click', () => {
+      brandMrpSortDir = brandMrpSortDir === 'asc' ? 'desc' : 'asc';
+      brandMrpSortBtn.textContent = brandMrpSortDir === 'asc' ? 'MRP: Low → High' : 'MRP: High → Low';
+      if (brandViewStep === 'select') renderBrandChecklist();
+      else renderBrandTablesView();
+    });
+
+    brandSelectAllBtn.addEventListener('click', () => {
+      const models = getPreparedBrandModels();
+      models.forEach(m => {
+        if (!brandCustomOverrides[m.bKey]) brandCustomOverrides[m.bKey] = {};
+        brandCustomOverrides[m.bKey].checked = true;
+      });
+      renderBrandChecklist();
+    });
+
+    brandUnselectAllBtn.addEventListener('click', () => {
+      const models = getPreparedBrandModels();
+      models.forEach(m => {
+        if (!brandCustomOverrides[m.bKey]) brandCustomOverrides[m.bKey] = {};
+        brandCustomOverrides[m.bKey].checked = false;
+      });
+      renderBrandChecklist();
+    });
+
+    brandChecklistContainer.addEventListener('change', (e) => {
+      const chk = e.target.closest('input[data-bchk]');
+      if (!chk) return;
+      const key = chk.dataset.bchk;
+      if (!brandCustomOverrides[key]) brandCustomOverrides[key] = {};
+      brandCustomOverrides[key].checked = chk.checked;
+
+      const row = chk.closest('.brand-pick-row');
+      if (row) {
+        row.classList.toggle('checked', chk.checked);
+        row.classList.toggle('unchecked', !chk.checked);
+      }
+      updateBrandSelectionSummary();
+    });
+
+    brandChecklistContainer.addEventListener('input', (e) => {
+      const inp = e.target.closest('input[data-bkey]');
+      if (!inp) return;
+      const key = inp.dataset.bkey;
+      if (!brandCustomOverrides[key]) brandCustomOverrides[key] = {};
+      brandCustomOverrides[key].inv = inp.value;
+    });
+
+    brandConfirmOkBtn.addEventListener('click', () => {
+      const checkedModels = getPreparedBrandModels().filter(m => isBrandModelChecked(m.bKey));
+      if (!checkedModels.length) {
+        showToast('Select at least one model', 'error');
+        return;
+      }
+      setBrandStep('table');
+    });
+
+    brandEditModelsBtn.addEventListener('click', () => {
+      setBrandStep('select');
+    });
+
+    brandModelsContainer.addEventListener('input', (e) => {
+      const inp = e.target.closest('input[data-bkey]');
+      if (!inp) return;
+      const key = inp.dataset.bkey;
+      const field = inp.dataset.bfield;
+      const bidx = inp.dataset.bidx;
+
+      if (!brandCustomOverrides[key]) brandCustomOverrides[key] = {};
+      brandCustomOverrides[key][field] = inp.value;
+
+      const modelObj = getPreparedBrandModels().find(m => m.bKey === key);
+      if (modelObj) {
+        const tbody = document.getElementById(`btbody_${bidx}`);
+        fillBrandModelTbody(tbody, modelObj);
+      }
+    });
+
+    /* ==================== A4 PDF EXPORT (FIXED TO NEW CUSTOMER TYPE) ==================== */
+    exportBrandPdfBtn.addEventListener('click', () => {
+      const selectedBrand = brandSelect.value;
+      if (!selectedBrand) return;
+      const models = getPreparedBrandModels().filter(m => isBrandModelChecked(m.bKey));
+
+      if (!models.length) {
+        showToast('Select at least one model to export PDF', 'error');
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF library still loading, try again', 'error');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const custType = 'NEW';
+      const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const pageBottomLimit = 282;
+
+      // Top Title Banner on Page 1
+      doc.setFillColor(29, 78, 216);
+      doc.rect(8, 8, 194, 15, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${selectedBrand} - SCHEMES CHART (${custType})`, 12, 17);
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Date: ${todayStr}  |  Models: ${models.length}`, 198, 17, { align: 'right' });
+
+      let currentY = 27;
+      let exportedAny = false;
+
+      models.forEach(m => {
+        const { inv, rows } = computeBrandModelRows(m);
+        if (!rows.length) return;
+        exportedAny = true;
+
+        // Estimate block height so no model splits across two pages
+        const estimatedHeight = 8 + 7.5 + (rows.length * 7.2) + 4;
+        if (currentY > 28 && (currentY + estimatedHeight) > pageBottomLimit) {
+          doc.addPage();
+          currentY = 12;
+        }
+
+        // Model Header Strip
+        const titleWithColors = m.colorsText ? `${m.model} (${m.colorsText})` : m.model;
+        const invText = inv > 0 ? `Invoice: Rs. ${Math.round(inv).toLocaleString('en-IN')}` : 'Invoice: -';
+
+        doc.setFillColor(239, 246, 255);
+        doc.setDrawColor(191, 219, 254);
+        doc.rect(8, currentY, 194, 8, 'FD');
+
+        doc.setTextColor(30, 58, 138);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.text(titleWithColors, 11, currentY + 5.5, { maxWidth: 145 });
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(9.5);
+        doc.text(invText, 199, currentY + 5.5, { align: 'right' });
+
+        currentY += 8;
+
+        const tableBody = rows.map(r => [
+          r.ta,
+          `${r.schemeLtv}%`,
+          `Rs. ${r.minLimitReq.toLocaleString('en-IN')}`,
+          `Rs. ${r.dp.toLocaleString('en-IN')}`,
+          `Rs. ${r.emi.toLocaleString('en-IN')}`,
+          String(r.inst),
+          `Rs. ${r.daily.toLocaleString('en-IN')}`
+        ]);
+
+        doc.autoTable({
+          startY: currentY,
+          margin: { left: 8, right: 8, top: 10, bottom: 14 },
+          tableWidth: 194,
+          head: [[
+            'T/A',
+            'LTV%',
+            'Min Limit',
+            'Net DP',
+            'EMI',
+            'M',
+            'Daily'
+          ]],
+          body: tableBody,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 9.5,
+            cellPadding: 1.9,
+            halign: 'center',
+            valign: 'middle',
+            textColor: [15, 23, 42],
+            lineColor: [203, 213, 225],
+            lineWidth: 0.2
+          },
+          headStyles: {
+            fillColor: [30, 41, 59],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 9.5,
+            cellPadding: 2.1
+          },
+          columnStyles: {
+            0: { cellWidth: 22, fontStyle: 'bold' },
+            1: { cellWidth: 20, textColor: [30, 58, 138], fontStyle: 'bold' },
+            2: { cellWidth: 34, textColor: [220, 38, 38], fontStyle: 'bold' },
+            3: { cellWidth: 33, textColor: [5, 150, 105], fontStyle: 'bold' },
+            4: { cellWidth: 33, textColor: [29, 78, 216], fontStyle: 'bold' },
+            5: { cellWidth: 16, fontStyle: 'bold' },
+            6: { cellWidth: 36, textColor: [234, 88, 12], fontStyle: 'bold' }
+          }
+        });
+
+        currentY = doc.lastAutoTable.finalY + 5;
+      });
+
+      if (!exportedAny) {
+        showToast('No active schemes to export', 'error');
+        return;
+      }
+
+      // Accurate Page X of Y footer across all pages
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Persistent Portal  •  Page ${i} of ${totalPages}`, 105, 291, { align: 'center' });
+      }
+
+      doc.save(`${selectedBrand}_NEW_Schemes_A4.pdf`);
+      showToast(`${selectedBrand} NEW A4 PDF downloaded`, 'success');
+    });
+
+    exportBrandExcelBtn.addEventListener('click', () => {
+      const selectedBrand = brandSelect.value;
+      if (!selectedBrand) return;
+      const models = getPreparedBrandModels().filter(m => isBrandModelChecked(m.bKey));
+
+      if (!models.length) {
+        showToast('Select at least one model to download', 'error');
+        return;
+      }
+
+      const sheetRows = [];
+      models.forEach(m => {
+        const { inv, rows } = computeBrandModelRows(m);
+        const modelLabel = m.colorsText ? `${m.model} (${m.colorsText})` : m.model;
+        rows.forEach(r => {
+          sheetRows.push({
+            'CUSTOMER TYPE': 'NEW',
+            'BRAND': m.brand,
+            'MODEL': modelLabel,
+            'CATEGORY': m.category,
+            'INVOICE': Math.round(inv),
+            'SCHEME (T/A)': r.ta,
+            'SCHEME LTV (%)': r.schemeLtv,
+            'MIN APPROVED LIMIT REQ': r.minLimitReq,
+            'NET DP': r.dp,
+            'EMI': r.emi,
+            'MONTHS': r.inst,
+            'DAILY EMI': r.daily
+          });
+        });
+      });
+
+      if (!sheetRows.length) {
+        showToast('No data to export', 'error');
+        return;
+      }
+
+      const ws = XLSX.utils.json_to_sheet(sheetRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, selectedBrand.slice(0, 30));
+      XLSX.writeFile(wb, `${selectedBrand}_NEW_Schemes_Chart.xlsx`);
+      showToast('Excel downloaded', 'success');
+    });
 
     /* ==================== MODEL SEARCH + TEMPORARY CUSTOM MODEL ADD ==================== */
     function renderSearchResults(query) {
@@ -2468,7 +3503,6 @@
         });
       }
 
-      // Always offer quick-add as temporary custom model when typing
       const customUpper = rawTrim.toUpperCase();
       const quickBox = document.createElement('div');
       quickBox.className = 'quick-add-box' + (matches.length === 0 ? ' only-item' : '');
@@ -2539,7 +3573,7 @@
       resultsList.classList.remove('show');
 
       recalcAllProducts(true);
-      autoSaveSession();
+      autoSaveSession(true);
 
       if (autoOpenManualScheme) {
         openManualSchemeModal(selectedProductIdx);
@@ -2829,7 +3863,8 @@
       const mNum = parseFloat(inp.mrp) || 0;
       const iNum = parseFloat(inp.inv) || 0;
       const varVal = (iNum > mNum && mNum > 0) ? (iNum - mNum) : 0;
-      const rfcSlab = getRfcSlabValue(mNum);
+      const rfcBaseAmt = mNum > 0 ? mNum : iNum;
+      const rfcSlab = getRfcSlabValue(rfcBaseAmt);
       const rfcVal = isPhone ? (parseFloat(inp.rfc) || 0) : 0;
       const gtlVal = parseFloat(inp.gtl) || 0;
 
@@ -3083,7 +4118,7 @@
           selectedProductIdx = Math.max(0, activeProducts.length - 1);
         }
         renderHorizontalChipsAndFocus();
-        autoSaveSession();
+        autoSaveSession(true);
         return;
       }
 
@@ -3117,7 +4152,8 @@
         if (gtlEl) gtlEl.value = String(gtl);
       }
 
-      const rfcSlab = getRfcSlabValue(m);
+      const rfcBaseAmt = m > 0 ? m : i;
+      const rfcSlab = getRfcSlabValue(rfcBaseAmt);
       const rfcEl = document.getElementById(`prfc_${pIdx}`);
       if (rfcEl) {
         const wasSel = isPhone && parseFloat(prod.inputs.rfc) > 0;
@@ -3160,7 +4196,7 @@
 
       computeProductSchemes(prod);
       updateFocusedTableOnly();
-      autoSaveSession();
+      autoSaveSession(true);
     }
 
     focusedModelContainer.addEventListener('input', (e) => {
@@ -3182,7 +4218,7 @@
 
       computeProductSchemes(prod);
       updateFocusedTableOnly();
-      autoSaveSession();
+      autoSaveSession(false);
     });
 
     focusedModelContainer.addEventListener('change', (e) => {
@@ -3216,7 +4252,7 @@
         prod.inputs[field] = fieldSel.value;
         computeProductSchemes(prod);
         updateFocusedTableOnly();
-        autoSaveSession();
+        autoSaveSession(true);
       }
     });
 
@@ -3272,7 +4308,7 @@
           const isNowHidden = prod.schemes[dIdx].hidden;
           computeProductSchemes(prod);
           updateFocusedTableOnly();
-          autoSaveSession();
+          autoSaveSession(true);
           showToast(isNowHidden ? 'Scheme hidden in place' : 'Scheme shown', isNowHidden ? '' : 'success');
         }
       } else if (action === 'copy-scheme') {
@@ -3354,7 +4390,7 @@
 
       computeProductSchemes(prod);
       updateFocusedTableOnly();
-      autoSaveSession();
+      autoSaveSession(true);
       closeManualModal();
       showToast('Manual scheme added', 'success');
     });
@@ -3531,7 +4567,7 @@
       }
     }
 
-    function autoSaveSession() {
+    function performSaveSessionNow() {
       if (activeProducts.length === 0) return;
 
       const now = new Date();
@@ -3571,6 +4607,16 @@
       savedSessions.unshift(snapshot);
       persistSessions();
       renderQueueSessions();
+    }
+
+    function autoSaveSession(immediate = false) {
+      if (activeProducts.length === 0) return;
+      clearTimeout(saveSessionTimer);
+      if (immediate) {
+        performSaveSessionNow();
+      } else {
+        saveSessionTimer = setTimeout(performSaveSessionNow, 450);
+      }
     }
 
     newSessionBtn.addEventListener('click', () => {
@@ -3826,7 +4872,7 @@
       }
       recalcAllProducts(false);
       calcManualCalculator();
-      autoSaveSession();
+      autoSaveSession(false);
     }
 
     customerTypeEl.addEventListener('change', () => onEligibilityChange(false));
@@ -3858,6 +4904,7 @@
       document.getElementById('tabQueue').classList.toggle('active', tab === 'queue');
       document.getElementById('tabTools').classList.toggle('active', tab === 'tools');
       if (tab === 'queue') renderQueueSessions();
+      if (tab === 'tools') populateBrandSelect();
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
