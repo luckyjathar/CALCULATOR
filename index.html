@@ -993,6 +993,7 @@
 
         <div id="brandCatPills" class="brand-cat-pills hidden"></div>
         <div id="brandToolsStrip" class="brand-tools-strip hidden">
+          <button type="button" id="brandUniqueBtn" class="btn-sm" style="height:30px; font-size:11.5px;">Unique: OFF</button>
           <button type="button" id="brandMrpSortBtn" class="btn-sm" style="height:30px; font-size:11.5px;">MRP: Low → High</button>
         </div>
 
@@ -1318,6 +1319,7 @@
     let brandViewStep = 'select';
     let brandCategoryFilter = 'ALL';
     let brandMrpSortDir = 'asc';
+    let brandUniqueOnly = false;
 
     // DOM References
     const statusPill = document.getElementById('statusPill');
@@ -1416,6 +1418,7 @@
     const brandEditModelsBtn = document.getElementById('brandEditModelsBtn');
     const brandCatPills = document.getElementById('brandCatPills');
     const brandToolsStrip = document.getElementById('brandToolsStrip');
+    const brandUniqueBtn = document.getElementById('brandUniqueBtn');
     const brandMrpSortBtn = document.getElementById('brandMrpSortBtn');
     const brandSelectStep = document.getElementById('brandSelectStep');
     const brandSelBar = document.getElementById('brandSelBar');
@@ -2213,6 +2216,33 @@
       }).join('');
     }
 
+    function getCommonPrefix(a, b) {
+      const s1 = String(a || '').trim().toUpperCase();
+      const s2 = String(b || '').trim().toUpperCase();
+      const maxLen = Math.min(s1.length, s2.length);
+      let i = 0;
+      while (i < maxLen && s1[i] === s2[i]) i++;
+      return s1.slice(0, i);
+    }
+
+    function canSmartPrefixMerge(nameA, nameB) {
+      const a = String(nameA || '').trim().toUpperCase();
+      const b = String(nameB || '').trim().toUpperCase();
+      if (!a || !b) return false;
+      if (a === b) return true;
+      if (stripColorFromModelName(a) === stripColorFromModelName(b)) return true;
+
+      const rawPrefix = getCommonPrefix(a, b);
+      const cleanPrefix = rawPrefix.replace(/[\s\-_,/+()]+$/g, '').trim();
+      const minLen = Math.min(a.length, b.length);
+      if (cleanPrefix.length < 5 || (cleanPrefix.length / minLen) < 0.58) return false;
+
+      const remA = a.slice(rawPrefix.length).trim();
+      const remB = b.slice(rawPrefix.length).trim();
+      if (/\d/.test(remA) || /\d/.test(remB)) return false;
+      return true;
+    }
+
     function getPreparedBrandModels() {
       const selectedBrand = brandSelect.value;
       if (!selectedBrand) return [];
@@ -2220,23 +2250,68 @@
       let rawModels = appData.models.filter(m => m.brand === selectedBrand);
       if (brandCategoryFilter !== 'ALL') rawModels = rawModels.filter(m => m.category === brandCategoryFilter);
 
-      const groupMap = new Map();
+      // Step 1: Bucket by exact Brand + Category + MRP + Active Schemes
+      const buckets = new Map();
       rawModels.forEach(m => {
-        const baseName = stripColorFromModelName(m.model);
         const sig = getSchemesSignature(m.schemes);
-        const gKey = `AUTO||${m.brand}||${m.category}||${Math.round(m.mrp || 0)}||${baseName}||${sig}`;
-        if (!groupMap.has(gKey)) {
-          groupMap.set(gKey, { bKey: gKey, brand: m.brand, model: baseName, category: m.category, mrp: m.mrp || 0, schemes: m.schemes || [], variantNames: [m.model] });
-        } else {
-          const g = groupMap.get(gKey);
-          if (!g.variantNames.includes(m.model)) g.variantNames.push(m.model);
-        }
+        const bucketKey = `${m.brand}||${m.category}||${Math.round(m.mrp || 0)}||${sig}`;
+        if (!buckets.has(bucketKey)) buckets.set(bucketKey, { sig, items: [] });
+        buckets.get(bucketKey).items.push(m);
       });
 
-      let prepared = Array.from(groupMap.values()).map(g => {
-        if (g.variantNames.length === 1) { g.model = g.variantNames[0]; g.colorsText = ''; }
-        else g.colorsText = extractVariantColorsLabel(g.model, g.variantNames);
-        return g;
+      // Step 2: Smart Prefix Auto-Merge inside each bucket (color/SKU suffixes merge without color list)
+      let prepared = [];
+      buckets.forEach(({ sig, items }, bucketKey) => {
+        const sortedItems = [...items].sort((a, b) => a.model.localeCompare(b.model));
+        const clusters = [];
+
+        sortedItems.forEach(m => {
+          let targetCluster = null;
+          for (let i = 0; i < clusters.length; i++) {
+            if (canSmartPrefixMerge(clusters[i].baseName, m.model)) {
+              targetCluster = clusters[i];
+              break;
+            }
+          }
+          if (!targetCluster) {
+            clusters.push({
+              brand: m.brand,
+              category: m.category,
+              mrp: m.mrp || 0,
+              schemes: m.schemes || [],
+              baseName: stripColorFromModelName(m.model),
+              variantNames: [m.model],
+              sig,
+              bucketKey
+            });
+          } else {
+            if (!targetCluster.variantNames.includes(m.model)) targetCluster.variantNames.push(m.model);
+            const common = getCommonPrefix(targetCluster.baseName, stripColorFromModelName(m.model)).replace(/[\s\-_,/+()]+$/g, '').trim();
+            if (common.length >= 4) targetCluster.baseName = common;
+          }
+        });
+
+        // Step 3: Unique Only (1 Per Price + Scheme) hides other identical-price/scheme models
+        const finalClusters = brandUniqueOnly && clusters.length > 1
+          ? [{ ...clusters[0], hiddenSimilarCount: clusters.length - 1 }]
+          : clusters;
+
+        finalClusters.forEach(c => {
+          const dispModel = c.variantNames.length === 1 ? c.variantNames[0] : c.baseName;
+          const colorsText = c.variantNames.length > 1 ? extractVariantColorsLabel(dispModel, c.variantNames) : '';
+          const gKey = `AUTO||${c.brand}||${c.category}||${Math.round(c.mrp || 0)}||${dispModel}||${c.sig}`;
+          prepared.push({
+            bKey: gKey,
+            brand: c.brand,
+            model: dispModel,
+            category: c.category,
+            mrp: c.mrp,
+            schemes: c.schemes,
+            variantNames: c.variantNames,
+            colorsText,
+            hiddenSimilarCount: c.hiddenSimilarCount || 0
+          });
+        });
       });
 
       if (filterQ) {
@@ -2256,9 +2331,10 @@
       return prepared;
     }
 
+    // Default Unchecked Checklist: user ticks only the exact model(s) they want
     function isBrandModelChecked(key) {
       const ov = brandCustomOverrides[key];
-      return ov && ov.checked !== undefined ? Boolean(ov.checked) : true;
+      return ov && ov.checked !== undefined ? Boolean(ov.checked) : false;
     }
 
     function updateBrandSelectionSummary(modelsList) {
@@ -2310,7 +2386,8 @@
       listDiv.innerHTML = models.map(m => {
         const key = m.bKey, ov = brandCustomOverrides[key] || {}, isChecked = isBrandModelChecked(key);
         const invVal = ov.inv !== undefined ? ov.inv : (m.mrp > 0 ? m.mrp : '');
-        const colorsLine = m.colorsText ? `<div class="brand-pick-colors">Codes: ${escapeHtml(m.colorsText)}</div>` : '';
+        const simNote = m.hiddenSimilarCount > 0 ? (m.colorsText ? ` • +${m.hiddenSimilarCount} same price/scheme` : `+${m.hiddenSimilarCount} same price/scheme hidden`) : '';
+        const colorsLine = (m.colorsText || simNote) ? `<div class="brand-pick-colors">${m.colorsText ? 'Codes: ' + escapeHtml(m.colorsText) : ''}${escapeHtml(simNote)}</div>` : '';
         return `
           <div class="brand-pick-row ${isChecked ? 'checked' : 'unchecked'}">
             <label class="brand-pick-left">
@@ -2406,6 +2483,13 @@
     brandSelect.addEventListener('change', () => { brandCategoryFilter = 'ALL'; setBrandStep('select'); });
     brandModelFilter.addEventListener('input', () => { if (brandViewStep === 'select') renderBrandChecklist(); else renderBrandTablesView(); });
     brandCatPills.addEventListener('click', (e) => { const btn = e.target.closest('button[data-bcat]'); if (!btn) return; brandCategoryFilter = btn.dataset.bcat; renderBrandCategoryPills(); if (brandViewStep === 'select') renderBrandChecklist(); else renderBrandTablesView(); });
+    brandUniqueBtn.addEventListener('click', () => {
+      brandUniqueOnly = !brandUniqueOnly;
+      brandUniqueBtn.classList.toggle('active', brandUniqueOnly);
+      brandUniqueBtn.textContent = brandUniqueOnly ? 'Unique: ON' : 'Unique: OFF';
+      if (brandViewStep === 'select') renderBrandChecklist();
+      else renderBrandTablesView();
+    });
     brandMrpSortBtn.addEventListener('click', () => { brandMrpSortDir = brandMrpSortDir === 'asc' ? 'desc' : 'asc'; brandMrpSortBtn.textContent = brandMrpSortDir === 'asc' ? 'MRP: Low → High' : 'MRP: High → Low'; if (brandViewStep === 'select') renderBrandChecklist(); else renderBrandTablesView(); });
     brandSelectAllBtn.addEventListener('click', () => { getPreparedBrandModels().forEach(m => { if (!brandCustomOverrides[m.bKey]) brandCustomOverrides[m.bKey] = {}; brandCustomOverrides[m.bKey].checked = true; }); renderBrandChecklist(); });
     brandUnselectAllBtn.addEventListener('click', () => { getPreparedBrandModels().forEach(m => { if (!brandCustomOverrides[m.bKey]) brandCustomOverrides[m.bKey] = {}; brandCustomOverrides[m.bKey].checked = false; }); renderBrandChecklist(); });
