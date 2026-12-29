@@ -789,7 +789,7 @@
           <div class="mc-sec-title">2. Scheme &amp; Product Criteria</div>
           <div class="stack-fields">
             <div class="stack-row">
-              <label for="mcLabel">Model / Name</label>
+              <label for="mcLabel">Model / Name<span class="opt-tag">Optional</span></label>
               <input type="text" id="mcLabel" placeholder="e.g. Vivo V40" />
             </div>
             <div class="stack-row">
@@ -802,6 +802,14 @@
             <div class="stack-row">
               <label for="mcInvoice">Invoice Amount (₹)</label>
               <input type="number" id="mcInvoice" inputmode="numeric" placeholder="Enter invoice" />
+            </div>
+            <div class="stack-row">
+              <label for="mcLoan">Loan Amount (₹)</label>
+              <input type="number" id="mcLoan" inputmode="numeric" placeholder="Same as invoice" />
+            </div>
+            <div class="stack-row">
+              <label for="mcMargin">Margin (₹)<span class="opt-tag">Optional</span></label>
+              <input type="number" id="mcMargin" inputmode="numeric" placeholder="0" />
             </div>
             <div class="stack-row">
               <label for="mcTenure">Total Tenure (Months)</label>
@@ -823,17 +831,13 @@
               <label for="mcRoi">ROI (%)</label>
               <input type="number" id="mcRoi" inputmode="decimal" placeholder="0 if nil" />
             </div>
-            <div class="stack-row">
-              <label for="mcLoan">Loan Amount (₹)<span class="opt-tag">Optional</span></label>
-              <input type="number" id="mcLoan" inputmode="numeric" placeholder="Auto" />
+            <div id="mcFixedBox" class="stack-row hidden">
+              <label for="mcFixed">Fixed EMI (₹)<span class="opt-tag">Optional</span></label>
+              <input type="number" id="mcFixed" inputmode="numeric" placeholder="0" />
             </div>
             <div class="stack-row">
               <label for="mcTargetDp">Target DP (₹)<span class="opt-tag">Optional</span></label>
               <input type="number" id="mcTargetDp" inputmode="numeric" placeholder="Auto" />
-            </div>
-            <div class="stack-row">
-              <label for="mcFixed">Fixed EMI (₹)<span class="opt-tag">Optional</span></label>
-              <input type="number" id="mcFixed" inputmode="numeric" placeholder="0" />
             </div>
             <div class="stack-row">
               <label for="mcGtl">GTL (₹)</label>
@@ -852,16 +856,12 @@
               <select id="mcRfc"><option value="0" selected>0</option></select>
             </div>
             <div id="mcExwBox" class="stack-row hidden">
-              <label for="mcExw">EXW (₹)</label>
-              <input type="number" id="mcExw" inputmode="numeric" placeholder="0 if nil" />
+              <label for="mcExw">EXW (₹)<span class="opt-tag">Optional</span></label>
+              <input type="number" id="mcExw" inputmode="numeric" placeholder="0" />
             </div>
             <div class="stack-row">
-              <label for="mcMargin">Margin (₹)</label>
-              <input type="number" id="mcMargin" inputmode="numeric" placeholder="0 if nil" />
-            </div>
-            <div class="stack-row">
-              <label for="mcDealer">Dealer Charges (₹)</label>
-              <input type="number" id="mcDealer" inputmode="numeric" placeholder="0 if nil" />
+              <label for="mcDealer">Dealer Charges (₹)<span class="opt-tag">Optional</span></label>
+              <input type="number" id="mcDealer" inputmode="numeric" placeholder="0" />
             </div>
           </div>
 
@@ -1355,7 +1355,9 @@
     const mcDbd = document.getElementById('mcDbd');
     const mcPf = document.getElementById('mcPf');
     const mcRoi = document.getElementById('mcRoi');
+    const mcFixedBox = document.getElementById('mcFixedBox');
     const mcFixed = document.getElementById('mcFixed');
+    let mcLoanManuallyEdited = false;
     const mcTargetDp = document.getElementById('mcTargetDp');
     const mcGtl = document.getElementById('mcGtl');
     const mcRfc = document.getElementById('mcRfc');
@@ -1468,10 +1470,10 @@
       const capVal = parseFloat(emiCappingEl.value) || 0;
 
       if (brandCustTag) brandCustTag.textContent = 'NEW';
-      mcCustType.value = type;
-      mcLimit.value = approvedLimitEl.value;
-      mcLtv.value = ltvPercentEl.value;
-      mcEmiCap.value = emiCappingEl.value;
+      if (document.activeElement !== mcCustType) mcCustType.value = type;
+      if (document.activeElement !== mcLimit) mcLimit.value = approvedLimitEl.value;
+      if (document.activeElement !== mcLtv) mcLtv.value = ltvPercentEl.value;
+      if (document.activeElement !== mcEmiCap) mcEmiCap.value = emiCappingEl.value;
 
       const parts = [
         type,
@@ -1584,14 +1586,21 @@
         mcRfcBox.classList.remove('hidden');
         mcExwBox.classList.add('hidden');
         mcExw.value = '';
+        mcFixedBox.classList.add('hidden');
+        mcFixed.value = '';
       } else {
         mcRfcBox.classList.add('hidden');
         mcExwBox.classList.remove('hidden');
         mcRfc.value = '0';
+        mcFixedBox.classList.remove('hidden');
       }
 
-      if (trigger === 'INV') mcGtl.value = String(getGtlSlabValue(inv));
-      else if (trigger === 'LOAN' && loanInp > 0) mcGtl.value = String(getGtlSlabValue(loanInp));
+      if (trigger === 'INV') {
+        const effLoanForGtl = (mcLoanManuallyEdited && loanInp > 0) ? loanInp : inv;
+        mcGtl.value = String(getGtlSlabValue(effLoanForGtl));
+      } else if (trigger === 'LOAN' && loanInp > 0) {
+        mcGtl.value = String(getGtlSlabValue(loanInp));
+      }
 
       const rfcSlab = getRfcSlabValue(inv);
       mcRfc.innerHTML = '<option value="0">0</option>';
@@ -1607,10 +1616,18 @@
     }
 
     function calcManualCalculator() {
+      const isPhone = isMobileDeviceCat(mcCategory.value);
+      const fixedEmi = isPhone ? 0 : (parseFloat(mcFixed.value) || 0);
+      const isFixed = fixedEmi > 0;
+
+      // 1. Orange Optional Reminder (does not block calculation)
       const optBlank = [];
       if (mcLimit.value.trim() === '') optBlank.push('Approved Limit');
       if (mcLtv.value.trim() === '') optBlank.push('LTV (%)');
       if (mcEmiCap.value.trim() === '') optBlank.push('EMI Capping');
+      if (mcMargin.value.trim() === '') optBlank.push('Margin (0)');
+      if (mcDealer.value.trim() === '') optBlank.push('Dealer (0)');
+      if (!isPhone && mcExw.value.trim() === '') optBlank.push('EXW (0)');
 
       if (optBlank.length > 0) {
         mcWarnBox.innerHTML = `Optional blank: ${optBlank.join(', ')}`;
@@ -1619,25 +1636,18 @@
         mcWarnBox.classList.add('hidden');
       }
 
-      const isPhone = isMobileDeviceCat(mcCategory.value);
-      const fixedEmi = parseFloat(mcFixed.value) || 0;
-      const isFixed = fixedEmi > 0;
-
+      // 2. Red Mandatory Fields Check (Blocks Result)
       const missing = [];
-      if (mcLabel.value.trim() === '') missing.push('Model / Name');
       if (mcInvoice.value.trim() === '') missing.push('Invoice Amount');
       if (!isFixed && mcTenure.value.trim() === '') missing.push('Total Tenure');
       if (mcAdv.value.trim() === '') missing.push('Advance EMI');
       if (mcDbd.value.trim() === '') missing.push('DBD (%)');
       if (mcPf.value.trim() === '') missing.push('PF (₹)');
       if (mcRoi.value.trim() === '') missing.push('ROI (%)');
-      if (!isPhone && mcExw.value.trim() === '') missing.push('EXW (₹)');
-      if (mcMargin.value.trim() === '') missing.push('Margin (₹)');
-      if (mcDealer.value.trim() === '') missing.push('Dealer Charges (₹)');
 
       if (missing.length > 0) {
         mcResultBox.classList.remove('show');
-        mcErrorBox.innerHTML = `Blank fields (0 aslyas 0 taka):<br>• ${missing.join(', ')}`;
+        mcErrorBox.innerHTML = `Required fields blank (0 aslyas 0 taka):<br>• ${missing.join(', ')}`;
         mcErrorBox.classList.remove('hidden');
         lastManualResult = null;
         return;
@@ -1645,7 +1655,7 @@
 
       const inv = parseFloat(mcInvoice.value) || 0;
       const loanRaw = mcLoan.value.trim();
-      const hasManualLoan = loanRaw !== '' && parseFloat(loanRaw) > 0;
+      const hasManualLoan = mcLoanManuallyEdited && loanRaw !== '' && parseFloat(loanRaw) > 0;
       const manualLoanVal = hasManualLoan ? parseFloat(loanRaw) : 0;
 
       const tenure = parseInt(mcTenure.value, 10) || 0;
@@ -1693,6 +1703,9 @@
           if (hasManualLoan && targetDp <= 0) {
             currentTenure = Math.floor(manualLoanVal / fixedEmi) || 1;
             loan = currentTenure * fixedEmi;
+            if (limitInput > 0 && loan > nbfcMaxL) {
+              errors.push(`Approved Limit breach: Max allowed loan ₹${Math.floor(nbfcMaxL).toLocaleString('en-IN')}.`);
+            }
           } else {
             currentTenure = Math.floor(inv / fixedEmi);
             if (currentTenure > maxTotalTenure) currentTenure = maxTotalTenure;
@@ -1719,15 +1732,26 @@
               }
             }
           }
-          inst = Math.max(1, currentTenure - advEmi);
-          emi = fixedEmi + (insTotal / inst) + (loan * roiRate);
-          dpExact = inv - loan + (fixedEmi * advEmi) + (loan * dbdRate) + pf + totalFees + (loan * roiRateDP);
+
+          if (advEmi >= currentTenure) {
+            errors.push(`Advance EMI (${advEmi}) Fixed EMI tenure (${currentTenure}) peksha kami asavi.`);
+          } else {
+            inst = currentTenure - advEmi;
+            emi = fixedEmi + (insTotal / inst) + (loan * roiRate);
+            if (emiCap > 0 && emi > emiCap) {
+              errors.push(`EMI Capping breach: Fixed EMI ₹${Math.round(emi).toLocaleString('en-IN')} > Cap ₹${Math.round(emiCap).toLocaleString('en-IN')}.`);
+            }
+            dpExact = inv - loan + (fixedEmi * advEmi) + (loan * dbdRate) + pf + totalFees + (loan * roiRateDP);
+          }
         } else {
           nbfcMaxL = (currentLimit * tenure) / (tenure - advEmi || 1);
           const maxPossibleLoan = Math.min(inv, nbfcMaxL);
 
           if (hasManualLoan && targetDp <= 0) {
             loan = manualLoanVal;
+            if (limitInput > 0 && loan > nbfcMaxL) {
+              errors.push(`Approved Limit breach: Max allowed loan ₹${Math.floor(nbfcMaxL).toLocaleString('en-IN')}.`);
+            }
           } else {
             loan = maxPossibleLoan;
             if (targetDp > 0) {
@@ -1758,15 +1782,19 @@
           if (baseEmi > 0 && baseEmi < 900) { baseEmi = 900; minEmiApplied = true; }
           emi = baseEmi + (insTotal / inst) + (loan * roiRate);
 
-          if (!hasManualLoan && emiCap > 0 && emi > emiCap) {
-            loan = (emiCap - (insTotal / inst)) / ((1 / tenure) + roiRate);
-            if (loan < 0) loan = 0;
-            if (loan > inv) loan = inv;
+          if (emiCap > 0 && emi > emiCap) {
+            if (hasManualLoan) {
+              errors.push(`EMI Capping breach: EMI ₹${Math.round(emi).toLocaleString('en-IN')} > Cap ₹${Math.round(emiCap).toLocaleString('en-IN')}.`);
+            } else {
+              loan = (emiCap - (insTotal / inst)) / ((1 / tenure) + roiRate);
+              if (loan < 0) loan = 0;
+              if (loan > inv) loan = inv;
 
-            baseEmi = loan / tenure;
-            minEmiApplied = false;
-            if (baseEmi > 0 && baseEmi < 900) { baseEmi = 900; minEmiApplied = true; }
-            emi = baseEmi + (insTotal / inst) + (loan * roiRate);
+              baseEmi = loan / tenure;
+              minEmiApplied = false;
+              if (baseEmi > 0 && baseEmi < 900) { baseEmi = 900; minEmiApplied = true; }
+              emi = baseEmi + (insTotal / inst) + (loan * roiRate);
+            }
           }
 
           dpExact = inv - loan + (baseEmi * advEmi) + (loan * dbdRate) + pf + totalFees + (loan * roiRateDP);
@@ -1819,7 +1847,7 @@
       mcOutNbfc.textContent = limitInput > 0 ? ('₹' + Math.floor(nbfcMaxL).toLocaleString('en-IN')) : 'No limit';
 
       lastManualResult = {
-        label: mcLabel.value.trim().toUpperCase(),
+        label: (mcLabel.value.trim() || 'MANUAL').toUpperCase(),
         category: mcCategory.value,
         inv, loan, tenure, advEmi, dbd, pf, roi, fixedEmi, targetDp, gtl, rfc, exw, margin, dealer, hasManualLoan,
         dp: dpRounded, emi, inst, daily, ta: `${currentTenure}/${advEmi}`
@@ -1834,9 +1862,25 @@
     mcEmiCap.addEventListener('input', () => { emiCappingEl.value = mcEmiCap.value; onEligibilityChange(true); });
 
     mcCategory.addEventListener('change', () => { mcSyncCategoryAndSlabs('CAT'); calcManualCalculator(); });
-    mcInvoice.addEventListener('input', () => { mcSyncCategoryAndSlabs('INV'); calcManualCalculator(); });
-    mcLoan.addEventListener('input', () => { if (mcLoan.value.trim() !== '') mcTargetDp.value = ''; mcSyncCategoryAndSlabs('LOAN'); calcManualCalculator(); });
-    mcTargetDp.addEventListener('input', () => { if (mcTargetDp.value.trim() !== '') mcLoan.value = ''; calcManualCalculator(); });
+    mcInvoice.addEventListener('input', () => {
+      if (!mcLoanManuallyEdited) mcLoan.value = mcInvoice.value;
+      mcSyncCategoryAndSlabs('INV');
+      calcManualCalculator();
+    });
+    mcLoan.addEventListener('input', () => {
+      const lTrim = mcLoan.value.trim();
+      mcLoanManuallyEdited = lTrim !== '' && lTrim !== mcInvoice.value.trim();
+      if (lTrim !== '') mcTargetDp.value = '';
+      mcSyncCategoryAndSlabs('LOAN');
+      calcManualCalculator();
+    });
+    mcTargetDp.addEventListener('input', () => {
+      if (mcTargetDp.value.trim() !== '') {
+        mcLoanManuallyEdited = false;
+        mcLoan.value = mcInvoice.value;
+      }
+      calcManualCalculator();
+    });
 
     [mcLabel, mcTenure, mcAdv, mcDbd, mcPf, mcRoi, mcFixed, mcExw, mcMargin, mcDealer].forEach(el => el.addEventListener('input', calcManualCalculator));
     mcGtl.addEventListener('change', calcManualCalculator);
@@ -1844,6 +1888,7 @@
 
     mcResetBtn.addEventListener('click', () => {
       [mcLabel, mcInvoice, mcLoan, mcTenure, mcAdv, mcDbd, mcPf, mcRoi, mcFixed, mcTargetDp, mcExw, mcMargin, mcDealer].forEach(el => { el.value = ''; });
+      mcLoanManuallyEdited = false;
       mcCategory.value = 'PHONE(WEB-MOBILE)';
       mcGtl.value = '0';
       mcSyncCategoryAndSlabs('RESET');
