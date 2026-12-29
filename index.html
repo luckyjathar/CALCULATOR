@@ -48,14 +48,14 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Sticky Top Header + Eligibility Pill */
+    /* Sticky Top Header */
     .sticky-top-bar {
       position: sticky;
       top: 0;
       z-index: 60;
       background: var(--primary);
       color: #ffffff;
-      padding: 8px 12px 10px;
+      padding: 10px 12px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
     }
 
@@ -63,7 +63,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 7px;
+      margin-bottom: 0;
     }
 
     .app-title { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
@@ -103,20 +103,24 @@
       font-weight: 800;
     }
 
-    /* Sticky Eligibility Pill */
+    /* Compact Eligibility Pill inside Model Search */
     .elig-pill {
       width: 100%;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: var(--primary-light);
+      border: 1.5px solid #bfdbfe;
       border-radius: 10px;
-      padding: 7px 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      color: #ffffff;
+      color: var(--primary-dark);
       cursor: pointer;
       text-align: left;
+    }
+    .elig-pill:active {
+      background: #dbeafe;
     }
     .elig-pill-summary {
       font-size: 12.5px;
@@ -129,9 +133,9 @@
     .elig-pill-edit {
       font-size: 11px;
       font-weight: 800;
-      background: #ffffff;
-      color: var(--primary-dark);
-      padding: 2px 8px;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 3px 9px;
       border-radius: 6px;
       flex-shrink: 0;
     }
@@ -157,7 +161,7 @@
       border: 1px solid var(--border);
     }
 
-    #focusedModelContainer .card { scroll-margin-top: 96px; }
+    #focusedModelContainer .card { scroll-margin-top: 64px; }
 
     .card-header-row {
       display: flex;
@@ -719,7 +723,7 @@
 </head>
 <body>
 
-  <!-- Sticky Top Bar + Eligibility Pill -->
+  <!-- Clean Sticky Top Bar -->
   <header class="sticky-top-bar">
     <div class="header-row">
       <div class="app-title">EMI Calculator</div>
@@ -729,11 +733,6 @@
         <div id="statusPill" class="status-pill">Loading...</div>
       </div>
     </div>
-
-    <button type="button" id="openEligSheetBtn" class="elig-pill" aria-label="Edit customer eligibility">
-      <div id="eligPillText" class="elig-pill-summary">NEW &bull; Limit: No limit &bull; LTV: 100%</div>
-      <span class="elig-pill-edit">Edit</span>
-    </button>
   </header>
 
   <main class="container">
@@ -746,8 +745,13 @@
           <button type="button" id="btnModeManual" class="mode-tab">Manual calculator</button>
         </div>
 
-        <!-- Pane A: Model Search -->
+        <!-- Pane A: Model Search (Eligibility Pill right above Search Box) -->
         <div id="paneModelSearch" class="mode-pane active">
+          <button type="button" id="openEligSheetBtn" class="elig-pill" aria-label="Edit customer eligibility">
+            <div id="eligPillText" class="elig-pill-summary">NEW &bull; Limit: No limit &bull; LTV: 100%</div>
+            <span class="elig-pill-edit">Edit</span>
+          </button>
+
           <div class="search-wrap">
             <input type="text" id="modelSearch" class="search-input" placeholder="Search or type new model name..." autocomplete="off" disabled />
             <button type="button" id="clearSearch" class="clear-btn" aria-label="Clear">×</button>
@@ -1166,7 +1170,7 @@
       <div class="help-sec">
         <div class="help-sec-title">१. Customer Eligibility सेट करा</div>
         <ul class="help-list">
-          <li>वरच्या निळ्या पट्टीतील <b>Edit</b> वर क्लिक करून Customer Type, Approved Limit, LTV (%) आणि EMI Capping टाका.</li>
+          <li><b>Model search</b> बॉक्सच्या वर असलेल्या <b>Edit</b> वर क्लिक करून Customer Type, Approved Limit, LTV (%) आणि EMI Capping टाका.</li>
           <li>नवीन कस्टमरसाठी सर्व माहिती एका क्लिकमध्ये क्लिअर करण्यासाठी वरचे <b>+ New</b> बटण वापरा.</li>
         </ul>
       </div>
@@ -1453,7 +1457,7 @@
       return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    /* ==================== STICKY ELIGIBILITY PILL & SYNC WITH MANUAL ==================== */
+    /* ==================== ELIGIBILITY PILL & SYNC WITH MANUAL ==================== */
     function updateEligPillSummary() {
       const type = customerTypeEl.value || 'NEW';
       const limitVal = parseFloat(approvedLimitEl.value) || 0;
@@ -1600,7 +1604,6 @@
     }
 
     function calcManualCalculator() {
-      // 1. Orange Optional Warning
       const optBlank = [];
       if (mcLimit.value.trim() === '') optBlank.push('Approved Limit');
       if (mcLtv.value.trim() === '') optBlank.push('LTV (%)');
@@ -1613,7 +1616,6 @@
         mcWarnBox.classList.add('hidden');
       }
 
-      // 2. Red Required Blank Fields Check (Blocks Result)
       const isPhone = isMobileDeviceCat(mcCategory.value);
       const fixedEmi = parseFloat(mcFixed.value) || 0;
       const isFixed = fixedEmi > 0;
@@ -1753,7 +1755,6 @@
           if (baseEmi > 0 && baseEmi < 900) { baseEmi = 900; minEmiApplied = true; }
           emi = baseEmi + (insTotal / inst) + (loan * roiRate);
 
-          // EMI Capping logic: auto-adjusts loan so EMI matches emiCap
           if (!hasManualLoan && emiCap > 0 && emi > emiCap) {
             loan = (emiCap - (insTotal / inst)) / ((1 / tenure) + roiRate);
             if (loan < 0) loan = 0;
